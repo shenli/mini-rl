@@ -126,6 +126,7 @@ class Trainer:
         model,
         lr: float = 1e-4,
         update_epochs: int = 2,
+        max_policy_lag: int = 0, # allow staled policy rollout
     ):
         self.model = model
         self.model.eval()
@@ -133,6 +134,18 @@ class Trainer:
         self.device = next(model.parameters()).device
         self.policy_version = 0
         self.update_epochs = update_epochs
+
+        if max_policy_lag < 0:
+            raise ValueError(
+                "max_policy_lag must be non-negative"
+            )
+
+        # Maximum allowed distance between the current
+        # training policy and the behavior policy.
+        #
+        # 0: synchronous RL
+        # 1: one published policy version behind
+        self.max_policy_lag = max_policy_lag
 
         parameters = [
             p for p in model.parameters()
@@ -143,6 +156,42 @@ class Trainer:
             parameters,
             lr=lr,
         )
+
+    def _validate_policy_version(
+        self,
+        rollout: VersionedRollout,
+    ) -> int:
+        """Validate the behavior policy version.
+
+        Returns:
+            Policy lag measured in published policy versions.
+
+        Raises:
+            ValueError: If the rollout comes from a future
+                policy or exceeds the allowed staleness.
+
+        A published policy version may represent multiple
+        optimizer steps.
+        """
+        lag = (
+            self.policy_version
+            - rollout.policy_version
+        )
+
+        if (
+            rollout.policy_version < 0
+            or lag < 0
+            or lag > self.max_policy_lag
+        ):
+            raise ValueError(
+                f"Policy version mismatch: "
+                f"rollout={rollout.policy_version}, "
+                f"trainer={self.policy_version}, "
+                f"lag={lag}, "
+                f"max_lag={self.max_policy_lag}"
+            )
+
+        return lag
 
     def snapshot(self) -> WeightSnapshot:
         """Export the current published policy weights."""
@@ -195,13 +244,9 @@ class Trainer:
 
         # Validate every policy version before changing
         # model parameters.
+        # Validate all groups before modifying any parameters.
         for rollout in rollouts:
-            if rollout.policy_version != self.policy_version:
-                raise ValueError(
-                    f"Policy version mismatch: "
-                    f"rollout={rollout.policy_version}, "
-                    f"trainer={self.policy_version}"
-                )
+            self._validate_policy_version(rollout)
 
         prepared = []
 
@@ -241,12 +286,34 @@ class Trainer:
 
             mask = batch.response_mask
 
-            torch.testing.assert_close(
-                current_logprobs[mask],
-                batch.old_logprobs[mask],
-                atol=0.03,
-                rtol=0.0,
-            )
+            current = current_logprobs[mask]
+            old = batch.old_logprobs[mask]
+
+            # Reject invalid probabilities for both
+            # fresh and stale rollout data.
+            if (
+                not torch.isfinite(current).all()
+                or not torch.isfinite(old).all()
+            ):
+                raise ValueError(
+                    "Non-finite response log probabilities"
+                )
+
+            if rollout.policy_version == self.policy_version:
+                # Fresh rollout:
+                # The trainer and behavior policy should
+                # produce approximately identical logprobs.
+                torch.testing.assert_close(
+                    current,
+                    old,
+                    atol=0.03,
+                    rtol=0.0,
+                )
+
+            # Stale rollout:
+            # Logprob differences are expected.
+            # Preserve old_logprobs from the behavior policy.
+            # GRPO handles the difference through the ratio.
 
             # Groups with zero advantages contribute
             # zero policy gradient.
@@ -290,6 +357,11 @@ class Trainer:
                 # Average over all original groups,
                 # including groups with zero advantage.
                 scaled_loss = loss / num_groups
+
+                if not torch.isfinite(scaled_loss):
+                    raise FloatingPointError(
+                        "Non-finite GRPO loss"
+                    )
 
                 # Accumulate gradients into parameter.grad.
                 scaled_loss.backward()

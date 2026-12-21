@@ -299,3 +299,106 @@ def test_reject_stale_group_before_update():
         model.logits.detach(),
         torch.zeros(2),
     )
+
+# allow policy lag
+def test_accept_stale_rollout_within_limit():
+    model = TinyPolicy()
+
+    trainer = Trainer(
+        model,
+        lr=0.1,
+        update_epochs=1,
+        max_policy_lag=1,
+    )
+
+    rollout_v0 = make_rollout(version=0)
+
+    # Train v0 and publish v1.
+    trainer.update(
+        rollout_v0,
+        rewards=[1.0, 0.0],
+    )
+
+    assert trainer.policy_version == 1
+
+    # The same behavior policy is now one version behind.
+    losses = trainer.update(
+        rollout_v0,
+        rewards=[1.0, 0.0],
+    )
+
+    assert len(losses) == 1
+    assert trainer.policy_version == 2
+
+# reject staled rollout which has lag > max_policy_lag
+def test_reject_rollout_beyond_max_lag():
+    model = TinyPolicy()
+
+    trainer = Trainer(
+        model,
+        lr=0.1,
+        update_epochs=1,
+        max_policy_lag=1,
+    )
+
+    rollout_v0 = make_rollout(version=0)
+
+    trainer.update(
+        rollout_v0,
+        rewards=[1.0, 0.0],
+    )
+
+    trainer.update(
+        rollout_v0,
+        rewards=[1.0, 0.0],
+    )
+
+    assert trainer.policy_version == 2
+
+    with pytest.raises(
+        ValueError,
+        match="Policy version mismatch",
+    ):
+        trainer.update(
+            rollout_v0,
+            rewards=[1.0, 0.0],
+        )
+
+    assert trainer.policy_version == 2
+
+def test_reject_future_policy_version():
+    trainer = Trainer(
+        TinyPolicy(),
+        max_policy_lag=1,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Policy version mismatch",
+    ):
+        trainer.update(
+            make_rollout(version=1),
+            rewards=[1.0, 0.0],
+        )
+
+    assert trainer.policy_version == 0
+
+
+def test_fresh_rollout_logprob_mismatch():
+    trainer = Trainer(
+        TinyPolicy(),
+        max_policy_lag=1,
+    )
+
+    rollout = make_rollout(version=0)
+
+    # Simulate corrupted behavior log probabilities.
+    rollout.batch.old_logprobs += 1.0
+
+    with pytest.raises(AssertionError):
+        trainer.update(
+            rollout,
+            rewards=[1.0, 0.0],
+        )
+
+    assert trainer.policy_version == 0
