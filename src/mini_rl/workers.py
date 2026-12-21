@@ -156,99 +156,151 @@ class Trainer:
         rollout: VersionedRollout,
         rewards: list[float],
     ) -> list[float]:
-        """Train on a rollout from the current policy version.
+        """Train on a single prompt group.
 
-        Reuse the rollout for multiple optimization epochs.
-        Returns one loss value per optimizer step.
-
-        If all advantages are zero, skip the update without
-        incrementing the policy version.
+        Keep the previous single-group interface for
+        backward compatibility.
         """
-        if rollout.policy_version != self.policy_version:
-            raise ValueError(
-                f"Policy version mismatch: "
-                f"rollout={rollout.policy_version}, "
-                f"trainer={self.policy_version}"
+        return self.update_groups(
+            [rollout],
+            [rewards],
+        )
+
+
+    def update_groups(
+        self,
+        rollouts: list[VersionedRollout],
+        group_rewards: list[list[float]],
+    ) -> list[float]:
+        """Perform one training update over multiple prompt groups.
+
+        Each group has its own reward normalization.
+
+        Gradients are accumulated across groups. The optimizer
+        runs once per update epoch, not once per group.
+
+        Old logprobs and advantages remain fixed across
+        all update epochs.
+
+        The policy version is published only after the full
+        training update completes.
+        """
+        if not rollouts:
+            raise ValueError("No rollout groups")
+
+        if len(rollouts) != len(group_rewards):
+            raise ValueError("Group/reward count mismatch")
+
+        num_groups = len(rollouts)
+
+        # Validate every policy version before changing
+        # model parameters.
+        for rollout in rollouts:
+            if rollout.policy_version != self.policy_version:
+                raise ValueError(
+                    f"Policy version mismatch: "
+                    f"rollout={rollout.policy_version}, "
+                    f"trainer={self.policy_version}"
+                )
+
+        prepared = []
+
+        # Prepare groups and compute fixed advantages.
+        for rollout, rewards in zip(
+            rollouts,
+            group_rewards,
+            strict=True,
+        ):
+            batch = move_batch(
+                rollout.batch,
+                self.device,
             )
 
-        batch = move_batch(
-            rollout.batch,
-            self.device,
-        )
+            if len(rewards) != batch.input_ids.size(0):
+                raise ValueError(
+                    "Reward count does not match batch size"
+                )
 
-        if len(rewards) != batch.input_ids.size(0):
-            raise ValueError(
-                "Reward count does not match batch size"
+            reward_tensor = torch.tensor(
+                rewards,
+                dtype=torch.float32,
+                device=self.device,
             )
 
-        reward_tensor = torch.tensor(
-            rewards,
-            dtype=torch.float32,
-            device=self.device,
-        )
-
-        advantages = group_relative_advantages(
-            reward_tensor
-        )
-
-        # Check that both model instances evaluate the
-        # sampled actions consistently before any update.
-        with torch.no_grad():
-            current_logprobs = response_logprobs(
-                self.model, batch
+            # Normalize rewards within this prompt group.
+            # Never normalize across different prompts.
+            advantages = group_relative_advantages(
+                reward_tensor
             )
 
-        mask = batch.response_mask
+            with torch.no_grad():
+                current_logprobs = response_logprobs(
+                    self.model,
+                    batch,
+                )
 
-        torch.testing.assert_close(
-            current_logprobs[mask],
-            batch.old_logprobs[mask],
-            atol=0.03,
-            rtol=0.0,
-        )
+            mask = batch.response_mask
 
-        if torch.all(advantages == 0):
+            torch.testing.assert_close(
+                current_logprobs[mask],
+                batch.old_logprobs[mask],
+                atol=0.03,
+                rtol=0.0,
+            )
+
+            # Groups with zero advantages contribute
+            # zero policy gradient.
+            if torch.any(advantages != 0):
+                prepared.append(
+                    (batch, advantages)
+                )
+
+        if not prepared:
             return []
 
         losses = []
 
-        # Reuse the same rollout for multiple optimization epochs.
-        #
-        # Fixed throughout this loop:
-        #   - Input token IDs and sampled actions
-        #   - Old log probabilities
-        #   - Rewards and advantages
-        #
-        # Recomputed at every iteration:
-        #   - New log probabilities
-        #   - Probability ratios
-        #   - Loss and gradients
-        #
-        # Before the first optimizer step:
-        #   current policy == rollout policy
-        #   ratio ~= 1
-        #
-        # After the first optimizer step:
-        #   current policy may differ from rollout policy
         for _ in range(self.update_epochs):
-            new_logprobs = response_logprobs(
-                self.model,
-                batch,
+
+            # Reset gradients once per update epoch,
+            # not once per group.
+            self.optimizer.zero_grad(
+                set_to_none=True
             )
 
-            loss = grpo_loss(
-                new_logprobs=new_logprobs,
-                old_logprobs=batch.old_logprobs,
-                advantages=advantages,
-                clip_eps=0.2,
-                loss_mask=batch.response_mask,
-            )
+            total_loss = 0.0
 
-            self.optimizer.zero_grad()
-            loss.backward()
+            for batch, advantages in prepared:
+
+                # Teacher forcing on previously sampled tokens.
+                # This creates a computation graph for this group.
+                new_logprobs = response_logprobs(
+                    self.model,
+                    batch,
+                )
+
+                loss = grpo_loss(
+                    new_logprobs=new_logprobs,
+                    old_logprobs=batch.old_logprobs,
+                    advantages=advantages,
+                    clip_eps=0.2,
+                    loss_mask=batch.response_mask,
+                )
+
+                # Average over all original groups,
+                # including groups with zero advantage.
+                scaled_loss = loss / num_groups
+
+                # Accumulate gradients into parameter.grad.
+                scaled_loss.backward()
+
+                total_loss += scaled_loss.item()
+
+            # All groups in this epoch were evaluated
+            # before any model parameter was updated.
             self.optimizer.step()
 
-            losses.append(loss.item())
+            losses.append(total_loss)
 
         if losses:
             self.policy_version += 1

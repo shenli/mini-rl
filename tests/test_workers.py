@@ -214,3 +214,88 @@ def test_skip_update_without_learning_signal():
         model.logits.detach(),
         torch.zeros(2),
     )
+
+def test_update_multiple_groups():
+    model = TinyPolicy()
+
+    trainer = Trainer(
+        model,
+        lr=0.1,
+        update_epochs=2,
+    )
+
+    losses = trainer.update_groups(
+        rollouts=[
+            make_rollout(version=0),
+            make_rollout(version=0),
+        ],
+        group_rewards=[
+            [1.0, 0.0],
+            [1.0, 0.0],
+        ],
+    )
+
+    assert len(losses) == 2
+    assert trainer.policy_version == 1
+
+    probs = model.logits.softmax(dim=-1)
+
+    assert probs[0] > 0.5
+
+def test_independent_group_advantages():
+    model = TinyPolicy()
+
+    trainer = Trainer(
+        model,
+        lr=0.1,
+        update_epochs=1,
+    )
+
+    trainer.update_groups(
+        rollouts=[
+            make_rollout(version=0),
+            make_rollout(version=0),
+        ],
+        group_rewards=[
+            [1.0, 0.0],
+            [0.0, 100.0],
+        ],
+    )
+
+    # Group 0 advantages: [+1, -1]
+    # Group 1 advantages: [-1, +1]
+    #
+    # The gradients cancel because each group is
+    # normalized independently.
+    torch.testing.assert_close(
+        model.logits.detach(),
+        torch.zeros(2),
+        atol=1e-6,
+        rtol=0.0,
+    )
+
+def test_reject_stale_group_before_update():
+    model = TinyPolicy()
+    trainer = Trainer(model)
+
+    with pytest.raises(
+        ValueError,
+        match="Policy version mismatch",
+    ):
+        trainer.update_groups(
+            rollouts=[
+                make_rollout(version=0),
+                make_rollout(version=1),
+            ],
+            group_rewards=[
+                [1.0, 0.0],
+                [0.0, 1.0],
+            ],
+        )
+
+    assert trainer.policy_version == 0
+
+    torch.testing.assert_close(
+        model.logits.detach(),
+        torch.zeros(2),
+    )

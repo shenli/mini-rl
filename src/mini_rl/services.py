@@ -91,8 +91,24 @@ def make_trainer_service(
             losses=losses,
         )
 
+    def update_groups(
+        rollouts: list[VersionedRollout],
+        group_rewards: list[list[float]],
+    ) -> UpdateResult:
+        """Train on multiple prompt groups in one RPC."""
+        losses = trainer.update_groups(
+            rollouts,
+            group_rewards,
+        )
+
+        return UpdateResult(
+            policy_version=trainer.policy_version,
+            losses=losses,
+        )
+
     return {
         "pid": os.getpid,
         "update": update,
+        "update_groups": update_groups,
         "snapshot": trainer.snapshot,
     }
