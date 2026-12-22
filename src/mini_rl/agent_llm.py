@@ -4,6 +4,8 @@ from typing import Callable, Protocol
 import math
 import torch
 
+from transformers import GenerationConfig
+
 from mini_rl.agent import (
     Environment,
     Message,
@@ -212,70 +214,99 @@ class HuggingFaceBackend:
         self,
         prefix: list[int],
     ) -> TokenGeneration:
-        """Sample new tokens and record their logprobs.
+        """Generate a single response using the batched backend."""
+        return self.sample_batch([prefix])[0]
+    
 
-        prefix:
-            Exact token history from previous turns.
+    @torch.no_grad()
+    def sample_batch(
+        self,
+        prefixes: list[list[int]],
+    ) -> list[TokenGeneration]:
+        """Generate one assistant response per input prefix.
 
-        Generation scores contain one score tensor
-        per newly sampled token.
+        All requests share the same model weights and sampling
+        configuration.
+
+        This implementation uses conventional batched generation.
+        The batch is fixed until model.generate() returns.
+
+        It is NOT token-level continuous batching.
         """
+        if not prefixes:
+            raise ValueError("Empty generation batch")
+
+        if any(not prefix for prefix in prefixes):
+            raise ValueError("Empty input prefix")
+
         self.model.eval()
 
+        pad_token_id = self.tokenizer.pad_token_id
+
+        if pad_token_id is None:
+            pad_token_id = self.end_token_id
+
+        prefix_width = max(
+            len(prefix)
+            for prefix in prefixes
+        )
+
+        padded_ids = []
+        attention_masks = []
+
+        # Left padding aligns the final valid token of every
+        # prefix at the rightmost position of the input batch.
+        for prefix in prefixes:
+            pad_length = prefix_width - len(prefix)
+
+            padded_ids.append(
+                [pad_token_id] * pad_length + prefix
+            )
+
+            attention_masks.append(
+                [0] * pad_length + [1] * len(prefix)
+            )
+
         input_ids = torch.tensor(
-            [prefix],
+            padded_ids,
             dtype=torch.long,
             device=self.device,
         )
 
+        attention_mask = torch.tensor(
+            attention_masks,
+            dtype=torch.long,
+            device=self.device,
+        )
+
+        # Preserve the existing behavior-policy definition:
+        # no top-k/top-p truncation or repetition penalty.
+        generation_config = GenerationConfig(
+            do_sample=True,
+            num_beams=1,
+            temperature=1.0,
+            top_k=0,
+            top_p=1.0,
+            repetition_penalty=1.0,
+            max_new_tokens=self.max_new_tokens,
+            eos_token_id=self.end_token_id,
+            pad_token_id=pad_token_id,
+            use_cache=True,
+            return_dict_in_generate=True,
+            output_scores=True,
+        )
+
         output = self.model.generate(
             input_ids=input_ids,
-            attention_mask=torch.ones_like(
-                input_ids
-            ),
-            generation_config=self.generation_config,
+            attention_mask=attention_mask,
+            generation_config=generation_config,
         )
 
-        # Remove the context prefix from the returned
-        # sequence. Only new tokens are policy actions.
-        generated = output.sequences[
-            0, len(prefix):
-        ]
-
-        if generated.numel() == 0:
-            raise RuntimeError(
-                "Model generated no tokens"
-            )
-
-        if len(output.scores) != generated.numel():
-            raise RuntimeError(
-                "Token and score count mismatch"
-            )
-
-        # [R, V]: R generated tokens, V vocabulary size.
-        scores = torch.stack(
-            output.scores,
-            dim=1,
-        )[0].float()
-
-        # Select the probability of the sampled token,
-        # instead of retaining the entire distribution.
-        logprobs = (
-            scores.log_softmax(dim=-1)
-            .gather(
-                dim=-1,
-                index=generated.unsqueeze(-1),
-            )
-            .squeeze(-1)
-        )
-
-        return TokenGeneration(
-            token_ids=tuple(
-                generated.cpu().tolist()
-            ),
-            logprobs=tuple(
-                logprobs.cpu().tolist()
-            ),
+        return unpack_generation_batch(
+            sequences=output.sequences,
+            scores=output.scores,
+            prefix_width=prefix_width,
+            eos_token_id=self.end_token_id,
         )
 
 class RecordingPolicy:
@@ -503,3 +534,93 @@ def collect_agent_group(
         )
 
     return trajectories
+
+
+def unpack_generation_batch(
+    sequences: torch.Tensor,
+    scores: tuple[torch.Tensor, ...],
+    prefix_width: int,
+    eos_token_id: int,
+) -> list[TokenGeneration]:
+    """Extract generated tokens and behavior-policy logprobs.
+
+    Args:
+        sequences:
+            Shape [B, prefix_width + generated_length].
+            Includes the left-padded input prefixes.
+
+        scores:
+            One tensor of shape [B, V] per generation step.
+
+        prefix_width:
+            Width of the padded input batch, NOT the
+            individual unpadded prefix length.
+
+        eos_token_id:
+            Token that terminates an assistant response.
+
+    Returns:
+        One TokenGeneration per input request.
+
+        The sampled EOS token is included because it is
+        a model-generated action. Tokens inserted after
+        EOS by the batched generation engine are excluded.
+    """
+    if not scores:
+        raise ValueError("Generation produced no tokens")
+
+    generated_ids = sequences[:, prefix_width:]
+
+    if generated_ids.shape[1] != len(scores):
+        raise ValueError(
+            "Generated token count does not match scores"
+        )
+
+    # Compute only the selected token logprobs at each step.
+    # Avoid stacking all vocabulary scores into another
+    # large [B, T, V] tensor.
+    selected_logprobs = []
+
+    for step, step_scores in enumerate(scores):
+        token_ids = generated_ids[:, step:step + 1]
+
+        logprobs = (
+            step_scores.float()
+            .log_softmax(dim=-1)
+            .gather(dim=-1, index=token_ids)
+            .squeeze(-1)
+        )
+
+        selected_logprobs.append(logprobs)
+
+    logprobs = torch.stack(
+        selected_logprobs,
+        dim=1,
+    )
+
+    token_rows = generated_ids.cpu().tolist()
+    logprob_rows = logprobs.cpu().tolist()
+
+    results = []
+
+    for token_ids, old_logprobs in zip(
+        token_rows,
+        logprob_rows,
+        strict=True,
+    ):
+        # Keep everything through the first sampled EOS.
+        # Any subsequent tokens belong to generation padding.
+        length = (
+            token_ids.index(eos_token_id) + 1
+            if eos_token_id in token_ids
+            else len(token_ids)
+        )
+
+        results.append(
+            TokenGeneration(
+                token_ids=tuple(token_ids[:length]),
+                logprobs=tuple(old_logprobs[:length]),
+            )
+        )
+
+    return results

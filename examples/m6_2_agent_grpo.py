@@ -32,6 +32,12 @@ from mini_rl.lookup_env import (
     LookupSumVerifier,
 )
 
+from mini_rl.agent import ToolCall
+
+from mini_rl.agent_concurrent import (
+    collect_agent_group_concurrent,
+)
+
 
 def load_model(model_name: str, device: str):
     """Load an instruction-following model with LoRA."""
@@ -95,6 +101,30 @@ def make_task(
         ),
     )
 
+class DelayedKVStoreEnv(KVStoreEnv):
+    """KV environment with artificial tool latency.
+
+    Used only for benchmarking concurrent agent rollouts.
+    The delay simulates external tools such as network
+    services, subprocesses, or remote sandboxes.
+
+    Tool results and reward semantics remain unchanged.
+    """
+
+    def __init__(
+        self,
+        records,
+        delay_s: float,
+    ):
+        super().__init__(records)
+
+        self._delay_s = delay_s
+
+    def execute(self, call: ToolCall) -> str:
+        if self._delay_s > 0:
+            time.sleep(self._delay_s)
+
+        return super().execute(call)
 
 def main():
     parser = argparse.ArgumentParser()
@@ -161,6 +191,35 @@ def main():
         ),
     )
 
+    parser.add_argument(
+        "--rollout-concurrency",
+        type=int,
+        default=1,
+        help="Maximum concurrent agent episodes.",
+    )
+
+    parser.add_argument(
+        "--rollout-batch-size",
+        type=int,
+        default=4,
+        help="Maximum generation requests per inference batch.",
+    )
+
+    parser.add_argument(
+        "--batch-wait-ms",
+        type=float,
+        default=5.0,
+        help="Time spent waiting for additional generation requests.",
+    )
+
+    parser.add_argument(
+        "--tool-delay-ms",
+        type=float,
+        default=0.0,
+        help="Artificial latency added to each tool execution.",
+    )
+
+    # Parse and validate parameters
     args = parser.parse_args()
 
     if (
@@ -168,6 +227,26 @@ def main():
         and args.micro_batch_size <= 0
     ):
         parser.error("--micro-batch-size must be positive")
+
+    if args.rollout_concurrency <= 0:
+        parser.error(
+            "--rollout-concurrency must be positive"
+        )
+
+    if args.rollout_batch_size <= 0:
+        parser.error(
+            "--rollout-batch-size must be positive"
+        )
+
+    if args.batch_wait_ms < 0:
+        parser.error(
+            "--batch-wait-ms must be non-negative"
+        )
+
+    if args.tool_delay_ms < 0:
+        parser.error(
+            "--tool-delay-ms must be non-negative"
+        )
 
     torch.manual_seed(42)
 
@@ -210,21 +289,80 @@ def main():
             args.max_value,
         )
 
+        # Rollout 
         t0 = time.perf_counter()
 
-        # Phase 1: collect complete agent trajectories.
-        trajectories = collect_agent_group(
-            task=task,
-            backend=backend,
-            env_factory=lambda: KVStoreEnv(
-                task.records
-            ),
-            verifier=verifier,
-            group_size=args.group_size,
-            max_turns=args.max_turns,
-        )
+        # Each episode obtains a fresh environment instance.
+        def env_factory():
+            return DelayedKVStoreEnv(
+                task.records,
+                delay_s=args.tool_delay_ms / 1000.0,
+            )
+
+        rollout_stats = None
+
+        if args.rollout_concurrency == 1:
+
+            # Original sequential rollout baseline.
+            trajectories = collect_agent_group(
+                task=task,
+                backend=backend,
+                env_factory=env_factory,
+                verifier=verifier,
+                group_size=args.group_size,
+                max_turns=args.max_turns,
+            )
+
+        else:
+
+            # Concurrent episodes with a shared GPU scheduler.
+            trajectories, rollout_stats = (
+                collect_agent_group_concurrent(
+                    task=task,
+                    backend=backend,
+                    env_factory=env_factory,
+                    verifier=verifier,
+                    group_size=args.group_size,
+                    max_turns=args.max_turns,
+                    max_concurrent_episodes=(
+                        args.rollout_concurrency
+                    ),
+                    max_batch_size=args.rollout_batch_size,
+                    batch_wait_ms=args.batch_wait_ms,
+                )
+            )
 
         rollout_time = time.perf_counter() - t0
+
+        rollout_action_tokens = sum(
+            sum(item.action_mask)
+            for item in trajectories
+        )
+
+        print(
+            f"  rollout_time={rollout_time:.3f}s "
+            f"rollout_throughput="
+            f"{rollout_action_tokens / max(rollout_time, 1e-8):.2f} tok/s"
+        )
+
+        if rollout_stats is not None:
+            print(
+                f"  generation_requests="
+                f"{rollout_stats.requests} "
+                f"generation_batches="
+                f"{rollout_stats.batch_calls} "
+                f"avg_batch_size="
+                f"{rollout_stats.average_batch_size:.2f} "
+                f"peak_batch_size="
+                f"{rollout_stats.peak_batch_size}"
+            )
+
+            print(
+                f"  avg_queue_wait="
+                f"{rollout_stats.average_queue_wait * 1000:.2f}ms "
+                f"inference_time="
+                f"{rollout_stats.generation_time:.3f}s"
+            )
 
         # Compute rewards and advantages using the complete group.
         # Keep these small tensors on CPU until they are needed
