@@ -16,6 +16,8 @@ from mini_rl.agent_training import (
     collate_agent_group,
     action_logprobs,
     agent_grpo_loss,
+    normalize_group_rewards,
+    plan_micro_batches,
 )
 
 from mini_rl.lookup_env import (
@@ -363,3 +365,266 @@ def test_agent_grpo_gradient_mask():
     ).item() == 0
 
 
+def test_plan_micro_batches():
+    plans = plan_micro_batches(
+        group_size=5,
+        micro_batch_size=2,
+    )
+
+    assert len(plans) == 3
+
+    assert [
+        (p.start, p.stop)
+        for p in plans
+    ] == [
+        (0, 2),
+        (2, 4),
+        (4, 5),
+    ]
+
+    assert [
+        p.size for p in plans
+    ] == [2, 2, 1]
+
+    assert [
+        p.loss_weight for p in plans
+    ] == pytest.approx([
+        0.4,
+        0.4,
+        0.2,
+    ])
+
+    assert sum(
+        p.loss_weight for p in plans
+    ) == pytest.approx(1.0)
+
+def test_micro_batch_larger_than_group():
+    plans = plan_micro_batches(
+        group_size=3,
+        micro_batch_size=8,
+    )
+
+    assert len(plans) == 1
+    assert plans[0].size == 3
+    assert plans[0].loss_weight == 1.0
+
+
+@pytest.mark.parametrize(
+    "group_size,micro_batch_size",
+    [
+        (0, 1),
+        (4, 0),
+        (4, -1),
+    ],
+)
+def test_invalid_micro_batch_size(
+    group_size,
+    micro_batch_size,
+):
+    with pytest.raises(ValueError):
+        plan_micro_batches(
+            group_size,
+            micro_batch_size,
+        )
+
+def test_normalize_group_rewards():
+    rewards = torch.tensor([
+        0.0, 0.0, 0.0, 1.0
+    ])
+
+    advantages = normalize_group_rewards(rewards)
+
+    expected = torch.tensor([
+        -0.577350,
+        -0.577350,
+        -0.577350,
+         1.732051,
+    ])
+
+    torch.testing.assert_close(
+        advantages,
+        expected,
+        atol=1e-5,
+        rtol=1e-5,
+    )
+
+    equal_rewards = torch.ones(4)
+
+    torch.testing.assert_close(
+        normalize_group_rewards(equal_rewards),
+        torch.zeros(4),
+    )
+
+
+@pytest.mark.parametrize(
+    "micro_batch_size",
+    [1, 2, 3, 5, 8],
+)
+def test_micro_batch_gradient_equivalence(
+    micro_batch_size,
+):
+    """Verify that micro-batching preserves GRPO gradients.
+
+    This test uses:
+    - different trajectory lengths
+    - different action token counts
+    - a complete group containing five trajectories
+    - uneven micro-batch sizes
+
+    The accumulated gradient must match the gradient
+    produced by training the complete group at once.
+    """
+    torch.manual_seed(42)
+
+    group_size = 5
+    seq_len = 4
+    vocab_size = 7
+
+    logits = torch.randn(
+        group_size,
+        seq_len,
+        vocab_size,
+        requires_grad=True,
+    )
+
+    input_ids = torch.tensor([
+        [0, 1, 2, 3],
+        [0, 2, 3, 0],
+        [0, 4, 0, 0],
+        [0, 2, 3, 4],
+        [0, 1, 4, 0],
+    ])
+
+    attention_mask = torch.tensor([
+        [True, True, True, True],
+        [True, True, True, False],
+        [True, True, False, False],
+        [True, True, True, True],
+        [True, True, True, False],
+    ])
+
+    # Some valid context tokens do not belong
+    # to the model-generated actions.
+    action_mask = torch.tensor([
+        [False, True, True, True],
+        [False, True, True, False],
+        [False, True, False, False],
+        [False, True, False, True],
+        [False, False, True, False],
+    ])
+
+    rewards = torch.tensor([
+        0.0, 1.0, 0.0, 1.0, 1.0
+    ])
+
+    old_logprobs = torch.zeros(
+        group_size,
+        seq_len,
+    )
+
+    with torch.no_grad():
+        old_logprobs[:, 1:] = (
+            logits[:, :-1, :]
+            .log_softmax(dim=-1)
+            .gather(
+                dim=-1,
+                index=input_ids[:, 1:].unsqueeze(-1),
+            )
+            .squeeze(-1)
+        )
+
+        # Introduce different importance ratios,
+        # including some outside the clipping range.
+        old_logprobs[:, 1:] += torch.tensor([
+            0.1, -0.25, 0.0
+        ])
+
+    batch = AgentRolloutBatch(
+        input_ids=input_ids,
+        attention_mask=attention_mask,
+        action_mask=action_mask,
+        old_logprobs=old_logprobs,
+        rewards=rewards,
+    )
+
+    advantages = normalize_group_rewards(rewards)
+
+    # ----------------------------------------
+    # Method 1: train the complete group.
+    # ----------------------------------------
+    full_loss, _ = agent_grpo_loss(
+        logits,
+        batch,
+        advantages=advantages,
+    )
+
+    full_loss_value = full_loss.detach()
+
+    full_grad = torch.autograd.grad(
+        full_loss,
+        logits,
+    )[0]
+
+    # ----------------------------------------
+    # Method 2: accumulate micro-batch gradients.
+    # ----------------------------------------
+    plans = plan_micro_batches(
+        group_size,
+        micro_batch_size,
+    )
+
+    accumulated_loss = torch.zeros(())
+
+    for plan in plans:
+
+        indices = plan.indices
+
+        # Mimic dynamic padding: trim each micro-batch
+        # to its longest actual trajectory.
+        width = int(
+            attention_mask[indices]
+            .sum(dim=1)
+            .max()
+            .item()
+        )
+
+        micro_batch = AgentRolloutBatch(
+            input_ids=input_ids[indices, :width],
+            attention_mask=attention_mask[indices, :width],
+            action_mask=action_mask[indices, :width],
+            old_logprobs=old_logprobs[indices, :width],
+            rewards=rewards[indices],
+        )
+
+        micro_loss, _ = agent_grpo_loss(
+            logits[indices, :width, :],
+            micro_batch,
+            advantages=advantages[indices],
+        )
+
+        scaled_loss = (
+            micro_loss * plan.loss_weight
+        )
+
+        accumulated_loss += scaled_loss.detach()
+
+        scaled_loss.backward()
+
+    # The loss values must be equivalent.
+    torch.testing.assert_close(
+        accumulated_loss,
+        full_loss_value,
+        atol=1e-6,
+        rtol=1e-5,
+    )
+
+    # The gradients must be equivalent.
+    torch.testing.assert_close(
+        logits.grad,
+        full_grad,
+        atol=1e-6,
+        rtol=1e-5,
+    )
+
+    # Ensure the test actually produces learning gradients.
+    assert full_grad.abs().sum().item() > 0

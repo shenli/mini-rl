@@ -22,6 +22,8 @@ from mini_rl.agent_llm import (
 from mini_rl.agent_training import (
     agent_grpo_loss,
     collate_agent_group,
+    normalize_group_rewards,
+    plan_micro_batches,
 )
 
 from mini_rl.lookup_env import (
@@ -149,7 +151,23 @@ def main():
         default=1e-4,
     )
 
+    parser.add_argument(
+        "--micro-batch-size",
+        type=int,
+        default=None,
+        help=(
+            "Number of trajectories per training micro-batch. "
+            "Defaults to the complete rollout group."
+        ),
+    )
+
     args = parser.parse_args()
+
+    if (
+        args.micro_batch_size is not None
+        and args.micro_batch_size <= 0
+    ):
+        parser.error("--micro-batch-size must be positive")
 
     torch.manual_seed(42)
 
@@ -208,10 +226,81 @@ def main():
 
         rollout_time = time.perf_counter() - t0
 
-        rewards = [
-            item.trajectory.reward
+        # Compute rewards and advantages using the complete group.
+        # Keep these small tensors on CPU until they are needed
+        # by an individual micro-batch.
+        rewards = torch.tensor(
+            [item.trajectory.reward for item in trajectories],
+            dtype=torch.float32,
+        )
+
+        advantages = normalize_group_rewards(rewards)
+
+
+        group_size = len(trajectories)
+
+        micro_batch_size = (
+            args.micro_batch_size
+            if args.micro_batch_size is not None
+            else group_size
+        )
+
+        plans = plan_micro_batches(
+            group_size=group_size,
+            micro_batch_size=micro_batch_size,
+        )
+
+        print(
+            f"  group_size={group_size} "
+            f"micro_batch_size={micro_batch_size} "
+            f"micro_batches={len(plans)}"
+        )
+
+        # Total number of real input tokens, including:
+        # - initial prompts
+        # - assistant actions
+        # - tool observations
+        # - chat template tokens
+        valid_tokens = sum(
+            len(item.input_ids)
             for item in trajectories
-        ]
+        )
+
+        # Only model-generated action tokens participate
+        # directly in the GRPO loss.
+        action_tokens = sum(
+            sum(item.action_mask)
+            for item in trajectories
+        )
+
+        # Compute the actual number of token slots processed
+        # after dynamically padding each micro-batch.
+        padded_tokens = 0
+
+        for plan in plans:
+            items = trajectories[plan.indices]
+
+            max_seq_len = max(
+                len(item.input_ids)
+                for item in items
+            )
+
+            padded_tokens += len(items) * max_seq_len
+
+        padding_tokens = padded_tokens - valid_tokens
+
+        padding_rate = (
+            padding_tokens / padded_tokens
+            if padded_tokens > 0
+            else 0.0
+        )
+
+        print(
+            f"  valid_tokens={valid_tokens} "
+            f"action_tokens={action_tokens} "
+            f"padded_tokens={padded_tokens} "
+            f"padding_rate={padding_rate:.2%}"
+        )
 
         turns = [
             len(item.trajectory.turns)
@@ -245,59 +334,166 @@ def main():
 
             continue
 
-        # Phase 2: construct a padded training batch.
-        batch = collate_agent_group(
-            trajectories,
-            pad_token_id=pad_token_id,
-        ).to(args.device)
-
-        print(
-            "Action tokens:",
-            batch.action_mask.sum().item(),
-        )
 
         # Phase 3: replay the same trajectories
         # through teacher forcing.
+        
+        torch_device = torch.device(args.device)
+        is_cuda = torch_device.type == "cuda"
+
+        # Clear gradients remaining from the previous group.
+        optimizer.zero_grad(set_to_none=True)
+
+        if is_cuda:
+            # CUDA execution is asynchronous.
+            # Synchronize before starting the training timer.
+            torch.cuda.synchronize(torch_device)
+
+            # Reset peak statistics after rollout, so we measure
+            # the peak memory usage of this training phase.
+            torch.cuda.reset_peak_memory_stats(torch_device)
+
+        train_start = time.perf_counter()
+
         for epoch in range(args.update_epochs):
-            optimizer.zero_grad(
-                set_to_none=True
+
+            # Each optimization epoch starts with empty gradients.
+            optimizer.zero_grad(set_to_none=True)
+
+            epoch_loss = torch.zeros(
+                (),
+                dtype=torch.float32,
+                device=torch_device,
             )
 
-            # eval() does not disable gradient recording.
-            # Keep model behavior consistent with rollout.
-            output = model(
-                input_ids=batch.input_ids,
-                attention_mask=batch.attention_mask,
-                use_cache=False,
-            )
+            epoch_ratios = []
 
-            loss, ratios = agent_grpo_loss(
-                output.logits,
-                batch,
-            )
+            for plan in plans:
 
-            if not torch.isfinite(loss).item():
-                raise RuntimeError(
-                    "Non-finite training loss"
+                # Select the trajectories belonging to this
+                # micro-batch.
+                items = trajectories[plan.indices]
+
+                # Collate only the current micro-batch.
+                #
+                # This is important for memory usage:
+                # do not collate and transfer the complete group
+                # to GPU in advance.
+                batch = collate_agent_group(
+                    items,
+                    pad_token_id=pad_token_id,
+                ).to(args.device)
+
+                # Teacher forcing:
+                # all action tokens are already known from rollout.
+                #
+                # The model computes logits for the existing
+                # trajectory without sampling new tokens.
+                outputs = model(
+                    input_ids=batch.input_ids,
+                    attention_mask=batch.attention_mask,
+                    use_cache=False,
                 )
 
-            loss.backward()
+                # Use advantages computed from the original
+                # complete group, not from this micro-batch.
+                micro_loss, ratios = agent_grpo_loss(
+                    outputs.logits,
+                    batch,
+                    advantages=advantages[plan.indices],
+                )
 
+                # Scale the micro-batch loss according to the
+                # number of trajectories it contains.
+                #
+                # Example:
+                #   group_size = 5
+                #   micro_batch sizes = [2, 2, 1]
+                #   loss weights = [0.4, 0.4, 0.2]
+                loss = micro_loss * plan.loss_weight
+
+                # Backward accumulates gradients into the trainable
+                # parameters' .grad fields.
+                #
+                # Model weights are NOT updated here.
+                loss.backward()
+
+                # Keep only small detached tensors for metrics.
+                # Do not retain the computation graph.
+                epoch_loss += loss.detach()
+
+                epoch_ratios.append(
+                    ratios.detach().reshape(-1)
+                )
+
+                # Release references to large intermediate tensors.
+                #
+                # Backward has finished for this micro-batch,
+                # and gradients remain stored in parameter.grad.
+                del outputs, micro_loss, loss, ratios, batch
+
+            # Gradient clipping must happen AFTER accumulating
+            # gradients from all micro-batches.
             torch.nn.utils.clip_grad_norm_(
                 model.parameters(),
                 max_norm=1.0,
             )
 
+            # Exactly one optimizer step per epoch.
+            #
+            # All micro-batches have been evaluated using the
+            # same policy weights before this update.
             optimizer.step()
-
             optimizer_steps += 1
+
+            # Combine importance ratios from all micro-batches.
+            all_ratios = torch.cat(epoch_ratios)
 
             print(
                 f"  epoch={epoch} "
-                f"loss={loss.item():.6f} "
-                f"ratio_min={ratios.min().item():.4f} "
-                f"ratio_max={ratios.max().item():.4f} "
-                f"ratio_mean={ratios.mean().item():.4f}"
+                f"loss={epoch_loss.item():.6f} "
+                f"ratio_min={all_ratios.min().item():.4f} "
+                f"ratio_max={all_ratios.max().item():.4f} "
+                f"ratio_mean={all_ratios.mean().item():.4f}"
+            )
+
+        # Release gradients before starting the next rollout.
+        optimizer.zero_grad(set_to_none=True)
+
+        if is_cuda:
+            torch.cuda.synchronize(torch_device)
+
+        train_time = time.perf_counter() - train_start
+
+        # Every optimization epoch processes the same rollout data.
+        processed_tokens = valid_tokens * args.update_epochs
+
+        processed_action_tokens = (
+            action_tokens * args.update_epochs
+        )
+
+        print(
+            f"  train_time={train_time:.3f}s "
+            f"train_throughput="
+            f"{processed_tokens / max(train_time, 1e-8):.2f} tok/s "
+            f"action_throughput="
+            f"{processed_action_tokens / max(train_time, 1e-8):.2f} tok/s"
+        )
+
+        if is_cuda:
+            mib = 1024 ** 2
+
+            peak_allocated = (
+                torch.cuda.max_memory_allocated(torch_device) / mib
+            )
+
+            peak_reserved = (
+                torch.cuda.max_memory_reserved(torch_device) / mib
+            )
+
+            print(
+                f"  peak_allocated={peak_allocated:.1f} MiB "
+                f"peak_reserved={peak_reserved:.1f} MiB"
             )
 
     print("\n=== Summary ===")

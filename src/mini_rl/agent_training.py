@@ -191,11 +191,44 @@ def action_logprobs(
 
     return selected_logprobs, mask
 
+def normalize_group_rewards(
+    rewards: torch.Tensor,
+    eps: float = 1e-8,
+) -> torch.Tensor:
+    """Compute normalized advantages for a complete group.
 
+    Args:
+        rewards:
+            Shape [G], one reward per trajectory.
+
+        eps:
+            Prevent division by zero when all rewards
+            in the group are identical.
+
+    Returns:
+        Shape [G], one advantage per trajectory.
+
+    IMPORTANT:
+        Advantages must be computed using the complete
+        rollout group, before splitting into micro-batches.
+
+        Rewards and advantages remain fixed throughout
+        all optimization epochs for this rollout group.
+    """
+    rewards = rewards.float()
+
+    return (
+        (rewards - rewards.mean())
+        / (rewards.std(unbiased=False) + eps)
+    )
+
+    
 def agent_grpo_loss(
     logits: torch.Tensor,
     batch: AgentRolloutBatch,
     clip_eps: float = 0.2,
+    *,
+    advantages: torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Compute trajectory-normalized clipped GRPO loss.
 
@@ -228,11 +261,23 @@ def agent_grpo_loss(
     # [B]: group-relative trajectory advantages.
     rewards = batch.rewards
 
-    advantages = (
-        rewards - rewards.mean()
-    ) / (
-        rewards.std(unbiased=False) + 1e-8
+        # Full-group training:
+    #   Compute advantages from the complete group.
+    #
+    # Micro-batch training:
+    #   Use precomputed advantages from the original group.
+    if advantages is None:
+        advantages = normalize_group_rewards(batch.rewards)
+
+    advantages = advantages.detach().to(
+        device=logits.device,
+        dtype=torch.float32,
     )
+
+    if advantages.shape != batch.rewards.shape:
+        raise ValueError(
+            "Expected one advantage per trajectory"
+        )
 
     # [B, T-1] -> [N]
     token_advantages = (
@@ -289,3 +334,84 @@ def agent_grpo_loss(
     loss = trajectory_losses.mean()
 
     return loss, ratios.detach()
+
+
+"""
+Group: Multiple samplings for one task, for Group-relative Advantage calculation
+Training Batch: all training data for one Optimizer Step
+Micro-batch: all training data for one Forward + Backward
+"""
+@dataclass(frozen=True)
+class MicroBatchPlan:
+    """Describe a slice of a complete rollout group.
+
+    This object only stores trajectory indices.
+    It does not own tensors or allocate GPU memory.
+
+    Example:
+        group_size = 5
+        start = 2
+        stop = 4
+
+        This micro-batch contains trajectories 2 and 3,
+        and contributes 2/5 of the complete group loss.
+    """
+
+    start: int
+    stop: int
+    group_size: int
+
+    @property
+    def size(self) -> int:
+        """Number of trajectories in this micro-batch."""
+        return self.stop - self.start
+
+    @property
+    def loss_weight(self) -> float:
+        """Weight used to preserve the original group mean.
+
+        Each trajectory must contribute equally to the
+        complete group objective, even when the final
+        micro-batch is smaller than the others.
+        """
+        return self.size / self.group_size
+
+    @property
+    def indices(self) -> slice:
+        """Slice for trajectories and precomputed advantages."""
+        return slice(self.start, self.stop)
+
+
+def plan_micro_batches(
+    group_size: int,
+    micro_batch_size: int,
+) -> list[MicroBatchPlan]:
+    """Split a rollout group into consecutive micro-batches.
+
+    The original trajectory order is preserved.
+
+    Examples:
+        group_size=4, micro_batch_size=2:
+            [0:2], [2:4]
+
+        group_size=5, micro_batch_size=2:
+            [0:2], [2:4], [4:5]
+
+    Planning does not change the original GRPO group.
+    It only determines how the group will be processed
+    by the training engine.
+    """
+    if group_size <= 0:
+        raise ValueError("group_size must be positive")
+
+    if micro_batch_size <= 0:
+        raise ValueError("micro_batch_size must be positive")
+
+    return [
+        MicroBatchPlan(
+            start=start,
+            stop=min(start + micro_batch_size, group_size),
+            group_size=group_size,
+        )
+        for start in range(0, group_size, micro_batch_size)
+    ]
