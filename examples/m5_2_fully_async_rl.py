@@ -13,20 +13,27 @@ from mini_rl.services import (
 )
 
 
-def problem_stream(seed: int, limit: int):
-    """Generate a bounded stream of training prompts.
+def problem_stream(
+    seed: int,
+    limit: int,
+    min_addend: int = 0,
+    max_addend: int = 9,
+):
+    """Generate arithmetic problems with configurable difficulty.
 
-    The runtime pulls prompts independently of
-    training step boundaries.
+    The addend range controls the approximate task difficulty.
+
+    A fixed random seed makes prompt generation reproducible,
+    although asynchronous worker scheduling may still affect
+    rollout and training order.
     """
     rng = random.Random(seed)
 
     for _ in range(limit):
         yield MathProblem(
-            a=rng.randrange(10),
-            b=rng.randrange(10),
+            a=rng.randint(min_addend, max_addend),
+            b=rng.randint(min_addend, max_addend),
         )
-
 
 def main():
     parser = argparse.ArgumentParser()
@@ -86,6 +93,18 @@ def main():
         action=argparse.BooleanOptionalAction,
         default=True,
     )
+    parser.add_argument(
+        "--min-addend",
+        type=int,
+        default=0,
+    )
+
+    parser.add_argument(
+        "--max-addend",
+        type=int,
+        default=9,
+    )
+
 
     args = parser.parse_args()
 
@@ -100,6 +119,9 @@ def main():
 
     if args.group_size < 2 or args.max_policy_lag < 0:
         parser.error("Invalid group-size or max-policy-lag")
+
+    if not 0 <= args.min_addend <= args.max_addend:
+        parser.error("Invalid addend range")
 
     optimizer_steps = 0
     max_lag = 0
@@ -143,6 +165,8 @@ def main():
                 problems=problem_stream(
                     seed=42,
                     limit=args.max_prompts,
+                    min_addend=args.min_addend,
+                    max_addend=args.max_addend,
                 ),
                 group_size=args.group_size,
                 capacity=args.buffer_capacity,
