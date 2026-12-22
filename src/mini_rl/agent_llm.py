@@ -288,7 +288,7 @@ class HuggingFaceBackend:
             top_k=0,
             top_p=1.0,
             repetition_penalty=1.0,
-            max_new_tokens=self.max_new_tokens,
+            max_new_tokens=self.generation_config.max_new_tokens,
             eos_token_id=self.end_token_id,
             pad_token_id=pad_token_id,
             use_cache=True,
