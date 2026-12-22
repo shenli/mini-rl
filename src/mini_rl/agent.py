@@ -1,5 +1,6 @@
 import json
 import math
+import re
 
 from dataclasses import asdict, dataclass
 from typing import Callable, Literal, Protocol
@@ -82,7 +83,9 @@ def parse_action(text: str) -> AgentAction:
     This function does not execute any tool.
     """
     try:
-        data = json.loads(text)
+        data = json.loads(
+            unwrap_json_fence(text)
+        )
 
     except (ValueError, RecursionError):
         return InvalidAction("invalid_json")
@@ -241,20 +244,7 @@ def build_initial_prompt(
     tool_specs: tuple[ToolSpec, ...],
     initial_observation: str | None,
 ) -> str:
-    """Construct the initial prompt for an agent episode.
-
-    Combines three independent inputs:
-
-        1. Task instruction.
-        2. Available tool definitions.
-        3. Optional initial environment observation.
-
-    The JSON action protocol belongs to the agent
-    harness, not to the environment.
-
-    Tool definitions contain metadata only, not
-    the hidden values stored in the environment.
-    """
+    """Build instructions for the JSON agent protocol."""
     tools_json = json.dumps(
         [
             asdict(spec)
@@ -263,15 +253,54 @@ def build_initial_prompt(
         ensure_ascii=False,
     )
 
+    AGENT_PROTOCOL_EXAMPLE = """
+    Return exactly ONE JSON object per assistant turn.
+
+    Rules:
+    1. A tool call must contain type, name and arguments.
+    2. After a tool call, STOP and wait for the observation.
+    3. Never generate multiple JSON objects in one response.
+    4. Never invent tool observations.
+    5. A final answer must contain type and an integer answer.
+    6. Do not output Markdown, reasoning or explanations.
+
+    Example interaction (not the current task):
+
+    Task: Find the sum of the values of cat and dog.
+
+    Assistant:
+    {"type":"tool_call","name":"lookup","arguments":{"key":"cat"}}
+
+    Tool observation:
+    {"ok":true,"key":"cat","value":3}
+
+    Assistant:
+    {"type":"tool_call","name":"lookup","arguments":{"key":"dog"}}
+
+    Tool observation:
+    {"ok":true,"key":"dog","value":4}
+
+    Assistant:
+    {"type":"final","answer":7}
+
+    End of example.
+
+    Now solve the actual task using the same protocol.
+    """
+
     prompt = (
         f"Task:\n{task.instruction}\n\n"
         f"Available tools:\n{tools_json}\n\n"
-        "Output exactly one JSON object per turn.\n"
-        'Tool: {"type":"tool_call",'
-        '"name":"TOOL","arguments":{}}\n'
-        'Final: {"type":"final","answer":0}\n'
-        "Replace the placeholder answer "
-        "with your calculated integer."
+        f"Action protocal and example: \n{AGENT_PROTOCOL_EXAMPLE}\n\n"
+        "Rules:\n"
+        "1. Return exactly one JSON object per turn.\n"
+        "2. Do not write Markdown or explanations.\n"
+        "3. For a tool call, use the fields type, "
+        "name and arguments. Set type to tool_call.\n"
+        "4. Wait for the tool observation.\n"
+        "5. For a final answer, set type to final "
+        "and include an integer answer.\n"
+        "6. Do not guess missing values."
     )
 
     if initial_observation is not None:
@@ -468,11 +497,16 @@ def rollout_episode(
                 observation = None
 
             elif isinstance(action, InvalidAction):
-                # Parsing errors are handled by
-                # the agent harness.
-                observation = error_observation(
-                    action.error
-                )
+                observation = json.dumps({
+                    "ok": False,
+                    "error": action.error,
+                    "detail": (
+                        "Your previous assistant response "
+                        "could not be parsed as a valid action. "
+                        "Return exactly one JSON object "
+                        "using the requested action format."
+                    ),
+                })
 
             else:
                 # Only actual tool calls are sent
@@ -579,3 +613,30 @@ def rollout_agent_group(
     return AgentGroup(
         trajectories=trajectories
     )
+
+
+def unwrap_json_fence(text: str) -> str:
+    """Unwrap a single Markdown JSON code block.
+
+    Accepts either raw JSON or one complete fenced
+    JSON block.
+
+    Does not extract arbitrary JSON fragments from
+    surrounding natural-language text.
+
+    This normalization is used only for parsing.
+    The original generated tokens remain unchanged
+    in the rollout training data.
+    """
+    text = text.strip()
+
+    match = re.fullmatch(
+        r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n[ \t]*```",
+        text,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+
+    if match is not None:
+        return match.group(1).strip()
+
+    return text

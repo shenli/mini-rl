@@ -361,10 +361,9 @@ def test_invalid_action_can_recover():
         trajectory.turns[0].observation
     )
 
-    assert observation == {
-        "ok": False,
-        "error": "invalid_json",
-    }
+    assert not observation["ok"]
+
+    assert observation["error"] == "invalid_json"
 
     assert trajectory.reward == 1.0
 

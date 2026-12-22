@@ -51,17 +51,18 @@ class LookupSumTask:
 
     @property
     def instruction(self) -> str:
-        """Return only the task objective.
-
-        Tool definitions and output formatting
-        are added by the agent harness.
-        """
+        """Describe the lookup task and its constraints."""
         left, right = self.keys
 
         return (
-            "Calculate the sum of the values for "
-            f"{left!r} and {right!r}. "
-            "Use lookup to obtain each value."
+            f"Find the values of {left!r} and {right!r} "
+            "in the key-value store, then calculate their sum.\n"
+            f"First, use lookup to retrieve {left!r}.\n"
+            f"Then, use lookup to retrieve {right!r}.\n"
+            "Wait for each tool result before continuing.\n"
+            "Only submit the final answer after obtaining "
+            "both values.\n"
+            "The values are hidden. Do not guess them."
         )
 
 
