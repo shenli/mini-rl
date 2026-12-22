@@ -21,7 +21,7 @@ def load_policy(device: str):
 
     model = AutoModelForCausalLM.from_pretrained(
         MODEL_NAME,
-        torch_dtype=torch.float32,
+        dtype=torch.float32,
     )
 
     config = LoraConfig(
@@ -43,11 +43,92 @@ def load_policy(device: str):
 
 @dataclass
 class RolloutBatch:
+    """A group of responses sampled from the same prompt.
+
+    Despite its name, this structure represents one
+    GRPO group rather than a complete training batch.
+
+    Dimensions:
+        B: Number of sampled responses (group size).
+        P: Number of prompt tokens.
+        T: Total padded sequence length.
+        R: Padded response length (T - P).
+
+    Each row contains:
+
+        [prompt tokens | response tokens | padding]
+
+    Example (B=2, P=3, T=6, R=3):
+
+        input_ids:
+            [[11, 12, 13, 21,  2, 0],
+             [11, 12, 13, 31, 32, 2]]
+
+        attention_mask:
+            [[1, 1, 1, 1, 1, 0],
+             [1, 1, 1, 1, 1, 1]]
+
+        response_mask:
+            [[0, 0, 0, 1, 1, 0],
+             [0, 0, 0, 1, 1, 1]]
+
+        old_logprobs:
+            [[-0.40, -0.20,  0.00],
+             [-1.60, -0.35, -0.10]]
+
+        Token 2 represents EOS.
+        Token 0 represents PAD in this example.
+
+    Training semantics:
+        - Prompt tokens provide context but do not
+          directly participate in the policy loss.
+
+        - Response tokens are actions sampled from
+          the rollout policy.
+
+        - The first generated EOS is a valid action.
+
+        - Padding tokens are ignored by attention
+          and policy loss.
+
+        - Old log probabilities remain fixed across
+          all optimizer steps using this rollout.
+
+        - No autograd graph or KV cache is retained.
+
+    Note:
+        Policy version and rewards are stored outside
+        this structure in higher-level runtime objects.
+    """
+
+    # [B, T], int64.
+    # Full token sequences, including prompt, response
+    # and padding.
     input_ids: torch.Tensor
+
+    # [B, T], bool or integer.
+    # True/1 for real tokens; False/0 for padding.
+    # Used as input to the model's attention mechanism.
     attention_mask: torch.Tensor
+
+    # [B, T], bool under the layout documented above.
+    # True only for valid response/action tokens.
+    # Determines which tokens contribute to RL loss.
     response_mask: torch.Tensor
+
+    # [B, R], floating point under this layout.
+    # Log probability of each sampled response token
+    # under the behavior policy at rollout time.
+    #
+    # Padding positions contain placeholder values.
+    # Their log probabilities must be ignored.
     old_logprobs: torch.Tensor
+
+    # Number of tokens in the shared prompt prefix.
     prompt_len: int
+
+    # Decoded responses, one string per sampled sequence.
+    # Used for reward evaluation and debugging.
     responses: list[str]
 
 
