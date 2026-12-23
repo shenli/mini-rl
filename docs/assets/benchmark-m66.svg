@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="484" viewBox="0 0 720 726" role="img" aria-labelledby="title desc">
+<title id="title">Scheduling changes which groups reach training</title>
+<desc id="desc">Both switches off, admission alone, cancellation alone and both on consumed 20 of 49, 22, 45 and 22 admitted groups respectively. The baseline lost 18 stale groups and 11 at shutdown. Cancellation alone stopped 22 groups and lost three to staleness. No groups were filtered.</desc>
+<style>
+  @media (prefers-color-scheme: dark) {
+    text { fill: #e6edf3; }
+    .canvas { fill: #16191d; }
+    .secondary { fill: #b1bbc6; }
+    path[stroke="#9aa6b5"] { stroke: #768394; }
+    path[stroke="#dce1e7"] { stroke: #343e49; }
+    rect[fill="#64748b"] { fill: #8998ad; }
+    text[paint-order] { stroke: #16191d; }
+    rect[fill="#0d9488"] { fill: #39b5a5; }
+    rect[fill="#dc6c48"] { fill: #e6876a; }
+    rect[fill="#d97706"] { fill: #eea239; }
+    rect[fill="#aab4c3"] { fill: #929eab; }
+  }
+  @media (max-width: 460px) {
+    .heading { font-size: 23px; }
+    .label { font-size: 22px; }
+  }
+</style>
+<!-- Source: docs/benchmarks.md. Each quantitative panel has its own zero baseline. -->
+<rect class="canvas" width="100%" height="100%" fill="#fafafa"/>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" style="font-variant-numeric:tabular-nums">
+  <g id="effective-throughput">
+  <text class="heading" x="28" y="44" font-size="22" font-weight="600" fill="#172033" text-anchor="start">Consumed action tokens / s</text>
+  <text class="label secondary" x="692" y="43" font-size="21" font-weight="400" fill="#49576a" text-anchor="end">0.5B · 1 s tool delay</text>
+  <path d="M163 67L163 247" stroke="#9aa6b5" stroke-width="1.4" fill="none"/>
+  <text class="label secondary" x="163" y="272" font-size="19" font-weight="400" fill="#49576a" text-anchor="middle">0</text>
+  <path d="M299 67L299 247" stroke="#dce1e7" stroke-width="1.4" fill="none"/>
+  <text class="label secondary" x="299" y="272" font-size="19" font-weight="400" fill="#49576a" text-anchor="middle">50</text>
+  <path d="M435 67L435 247" stroke="#dce1e7" stroke-width="1.4" fill="none"/>
+  <text class="label secondary" x="435" y="272" font-size="19" font-weight="400" fill="#49576a" text-anchor="middle">100</text>
+  <path d="M571 67L571 247" stroke="#dce1e7" stroke-width="1.4" fill="none"/>
+  <text class="label secondary" x="571" y="272" font-size="19" font-weight="400" fill="#49576a" text-anchor="middle">150</text>
+  <text class="label" x="28" y="96" font-size="21" font-weight="500" fill="#172033" text-anchor="start">Both off</text>
+  <rect x="163" y="76" width="198.941" height="24" rx="4" fill="#64748b"/>
+  <text class="label" x="375.941" y="96" font-size="21" font-weight="600" fill="#172033" text-anchor="start" paint-order="stroke" stroke="#fafafa" stroke-width="5">73.14</text>
+  <text class="label" x="28" y="142" font-size="21" font-weight="500" fill="#172033" text-anchor="start">Admission</text>
+  <rect x="163" y="122" width="352.974" height="24" rx="4" fill="#0d9488"/>
+  <text class="label" x="529.974" y="142" font-size="21" font-weight="600" fill="#172033" text-anchor="start" paint-order="stroke" stroke="#fafafa" stroke-width="5">129.77</text>
+  <text class="label" x="28" y="188" font-size="21" font-weight="500" fill="#172033" text-anchor="start">Cancel</text>
+  <rect x="163" y="168" width="282.227" height="24" rx="4" fill="#0d9488"/>
+  <text class="label" x="459.227" y="188" font-size="21" font-weight="600" fill="#172033" text-anchor="start" paint-order="stroke" stroke="#fafafa" stroke-width="5">103.76</text>
+  <text class="label" x="28" y="234" font-size="21" font-weight="500" fill="#172033" text-anchor="start">Both on</text>
+  <rect x="163" y="214" width="352.376" height="24" rx="4" fill="#0d9488"/>
+  <text class="label" x="529.376" y="234" font-size="21" font-weight="600" fill="#172033" text-anchor="start" paint-order="stroke" stroke="#fafafa" stroke-width="5">129.55</text>
+  </g>
+  <path d="M28 295L692 295" stroke="#dce1e7" stroke-width="1.4" fill="none"/>
+  <g id="admitted-groups">
+  <text class="heading" x="28" y="341" font-size="22" font-weight="600" fill="#172033" text-anchor="start">Admitted groups</text>
+  <text class="label secondary" x="692" y="341" font-size="21" font-weight="500" fill="#49576a" text-anchor="end">Total  /  Utilization</text>
+  <rect x="28" y="369" width="17" height="17" rx="4" fill="#0d9488"/>
+  <text class="label secondary" x="53" y="385" font-size="20" font-weight="400" fill="#49576a" text-anchor="start">Consumed</text>
+  <rect x="220" y="369" width="17" height="17" rx="4" fill="#dc6c48"/>
+  <text class="label secondary" x="245" y="385" font-size="20" font-weight="400" fill="#49576a" text-anchor="start">Stale</text>
+  <rect x="347" y="369" width="17" height="17" rx="4" fill="#d97706"/>
+  <text class="label secondary" x="372" y="385" font-size="20" font-weight="400" fill="#49576a" text-anchor="start">Cancelled</text>
+  <rect x="540" y="369" width="17" height="17" rx="4" fill="#aab4c3"/>
+  <text class="label secondary" x="565" y="385" font-size="20" font-weight="400" fill="#49576a" text-anchor="start">Shutdown</text>
+  <path d="M163 412L163 674" stroke="#9aa6b5" stroke-width="1.4" fill="none"/>
+  <text class="label secondary" x="163" y="699" font-size="19" font-weight="400" fill="#49576a" text-anchor="middle">0</text>
+  <path d="M235 412L235 674" stroke="#dce1e7" stroke-width="1.4" fill="none"/>
+  <text class="label secondary" x="235" y="699" font-size="19" font-weight="400" fill="#49576a" text-anchor="middle">10</text>
+  <path d="M307 412L307 674" stroke="#dce1e7" stroke-width="1.4" fill="none"/>
+  <text class="label secondary" x="307" y="699" font-size="19" font-weight="400" fill="#49576a" text-anchor="middle">20</text>
+  <path d="M379 412L379 674" stroke="#dce1e7" stroke-width="1.4" fill="none"/>
+  <text class="label secondary" x="379" y="699" font-size="19" font-weight="400" fill="#49576a" text-anchor="middle">30</text>
+  <path d="M451 412L451 674" stroke="#dce1e7" stroke-width="1.4" fill="none"/>
+  <text class="label secondary" x="451" y="699" font-size="19" font-weight="400" fill="#49576a" text-anchor="middle">40</text>
+  <path d="M523 412L523 674" stroke="#dce1e7" stroke-width="1.4" fill="none"/>
+  <text class="label secondary" x="523" y="699" font-size="19" font-weight="400" fill="#49576a" text-anchor="middle">50</text>
+  <text class="label" x="28" y="442" font-size="21" font-weight="500" fill="#172033" text-anchor="start">Both off</text>
+  <rect x="163" y="423" width="144" height="23" rx="0" fill="#0d9488"/>
+  <text class="label" x="235" y="469" font-size="20" font-weight="500" fill="#172033" text-anchor="middle">20</text>
+  <rect x="307" y="423" width="129.6" height="23" rx="0" fill="#dc6c48"/>
+  <text class="label" x="371.8" y="469" font-size="20" font-weight="500" fill="#172033" text-anchor="middle">18</text>
+  <rect x="436.6" y="423" width="79.2" height="23" rx="0" fill="#aab4c3"/>
+  <text class="label" x="476.2" y="469" font-size="20" font-weight="500" fill="#172033" text-anchor="middle">11</text>
+  <text class="label" x="692" y="443" font-size="21" font-weight="500" fill="#172033" text-anchor="end">49 / 40.82%</text>
+  <text class="label" x="28" y="507" font-size="21" font-weight="500" fill="#172033" text-anchor="start">Admission</text>
+  <rect x="163" y="488" width="144" height="23" rx="0" fill="#0d9488"/>
+  <text class="label" x="235" y="534" font-size="20" font-weight="500" fill="#172033" text-anchor="middle">20</text>
+  <rect x="307" y="488" width="14.4" height="23" rx="0" fill="#aab4c3"/>
+  <text class="label" x="314.2" y="534" font-size="20" font-weight="500" fill="#172033" text-anchor="middle">2</text>
+  <text class="label" x="692" y="508" font-size="21" font-weight="500" fill="#172033" text-anchor="end">22 / 90.91%</text>
+  <text class="label" x="28" y="572" font-size="21" font-weight="500" fill="#172033" text-anchor="start">Cancel</text>
+  <rect x="163" y="553" width="144" height="23" rx="0" fill="#0d9488"/>
+  <text class="label" x="235" y="599" font-size="20" font-weight="500" fill="#172033" text-anchor="middle">20</text>
+  <rect x="307" y="553" width="21.6" height="23" rx="0" fill="#dc6c48"/>
+  <text class="label" x="317.8" y="599" font-size="20" font-weight="500" fill="#172033" text-anchor="middle">3</text>
+  <rect x="328.6" y="553" width="158.4" height="23" rx="0" fill="#d97706"/>
+  <text class="label" x="407.8" y="599" font-size="20" font-weight="500" fill="#172033" text-anchor="middle">22</text>
+  <text class="label" x="692" y="573" font-size="21" font-weight="500" fill="#172033" text-anchor="end">45 / 44.44%</text>
+  <text class="label" x="28" y="637" font-size="21" font-weight="500" fill="#172033" text-anchor="start">Both on</text>
+  <rect x="163" y="618" width="144" height="23" rx="0" fill="#0d9488"/>
+  <text class="label" x="235" y="664" font-size="20" font-weight="500" fill="#172033" text-anchor="middle">20</text>
+  <rect x="307" y="618" width="14.4" height="23" rx="0" fill="#aab4c3"/>
+  <text class="label" x="314.2" y="664" font-size="20" font-weight="500" fill="#172033" text-anchor="middle">2</text>
+  <text class="label" x="692" y="638" font-size="21" font-weight="500" fill="#172033" text-anchor="end">22 / 90.91%</text>
+  </g>
+</g>
+</svg>

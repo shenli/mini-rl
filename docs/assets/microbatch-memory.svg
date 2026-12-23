@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 454" width="533" height="302.48" role="img" aria-labelledby="title desc">
+<title id="title">Saved activations across one epoch</title>
+<desc id="desc">With four trajectories, micro-batch one has four smaller activation peaks. Pairs have two larger peaks. All backward passes feed one optimizer step. Heights are schematic.</desc>
+<style>
+  @media (prefers-color-scheme: dark) {
+    text { fill: #e6edf3; }
+    path[stroke="#828487"] { stroke: #9ba6b4; }
+    .canvas { fill: #16191d; }
+    .secondary { fill: #b1bbc6; }
+    path[stroke="#d7d9db"] { stroke: #39424d; }
+    .activation { fill: #343755; }
+    path[stroke="#999bb4"] { stroke: #9099c5; }
+    .neutral { fill: #22282f; }
+    .neutral[stroke] { stroke: #404954; }
+    path[stroke="#86888b"] { stroke: #9ba6b4; }
+    .training { fill: #282943; }
+    .training[stroke] { stroke: #46496b; }
+  }
+  @media (max-width: 460px) {
+    .heading { font-size: 25px; }
+    .label { font-size: 24px; }
+  }
+</style>
+<defs>
+  <marker id="tip" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M2 1.5 10 6 2 10.5" stroke="#828487" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect class="canvas" width="100%" height="100%" fill="#fafafa"/>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+  <text class="heading" x="28" y="48" font-size="22" font-weight="600" fill="#242526" text-anchor="start">Saved activations</text>
+  <text class="label secondary" x="772" y="48" font-size="20" font-weight="400" fill="#5d5e60" text-anchor="end">One group · Schematic</text>
+  <text class="label" x="28" y="135" font-size="21" font-weight="500" fill="#242527" text-anchor="start">Size 1</text>
+  <path d="M142 161L598 161" fill="none" stroke="#d7d9db" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="activation" d="M148 161l38.25 -67H251.5V161Z" fill="#ededfa" stroke="#999bb4" stroke-width="1.5" stroke-linejoin="round"/>
+  <text class="label" x="215.5" y="141" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">A</text>
+  <path class="activation" d="M260.5 161l38.25 -67H364V161Z" fill="#ededfa" stroke="#999bb4" stroke-width="1.5" stroke-linejoin="round"/>
+  <text class="label" x="328" y="141" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">B</text>
+  <path class="activation" d="M373 161l38.25 -67H476.5V161Z" fill="#ededfa" stroke="#999bb4" stroke-width="1.5" stroke-linejoin="round"/>
+  <text class="label" x="440.5" y="141" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">C</text>
+  <path class="activation" d="M485.5 161l38.25 -67H589V161Z" fill="#ededfa" stroke="#999bb4" stroke-width="1.5" stroke-linejoin="round"/>
+  <text class="label" x="553" y="141" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">D</text>
+  <text class="label secondary" x="770" y="133" font-size="21" font-weight="400" fill="#5d5e60" text-anchor="end">4 passes</text>
+  <text class="label" x="28" y="272" font-size="21" font-weight="500" fill="#242527" text-anchor="start">Size 2</text>
+  <path d="M142 298L598 298" fill="none" stroke="#d7d9db" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="activation" d="M148 298l76.5 -98H364V298Z" fill="#ededfa" stroke="#999bb4" stroke-width="1.5" stroke-linejoin="round"/>
+  <text class="label" x="283" y="278" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">A + B</text>
+  <path class="activation" d="M373 298l76.5 -98H589V298Z" fill="#ededfa" stroke="#999bb4" stroke-width="1.5" stroke-linejoin="round"/>
+  <text class="label" x="508" y="278" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">C + D</text>
+  <text class="label secondary" x="770" y="270" font-size="21" font-weight="400" fill="#5d5e60" text-anchor="end">2 passes</text>
+  <text class="label secondary" x="400" y="341" font-size="20" font-weight="400" fill="#5d5e60" text-anchor="middle">Each backward frees the saved activations for that slice.</text>
+  <rect class="neutral" x="28" y="370" width="458" height="56" rx="14" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <text class="label" x="257" y="405" font-size="21" font-weight="600" fill="#191a1b" text-anchor="middle">Accumulate weighted gradients</text>
+  <path d="M486 398L549 398" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect class="training" x="551" y="370" width="220" height="56" rx="14" fill="#f2f2fd" stroke="#dadbea" stroke-width="1.4"/>
+  <text class="label" x="661" y="405" font-size="21" font-weight="600" fill="#191a1b" text-anchor="middle">One step</text>
+</g>
+</svg>

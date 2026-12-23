@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 205" width="504" height="205" role="img" aria-labelledby="title desc">
+<title id="title">The value of a prefix</title>
+<desc id="desc">Follow the upper branch for a correct bit. Each step doubles the chance of winning. Every lower branch has value zero, whatever follows.</desc>
+<style>
+  text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #24292f; text-anchor: middle; }
+  .strong { font-weight: 600; }
+  .note { fill: #545d67; }
+  .canvas { fill: #fafafa; }
+  .neutral { fill: #f1f3f5; stroke: #d9dee3; }
+  .good { fill: #e8f5f2; stroke: #b8dcd5; }
+  .line { stroke: #858e98; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .value { fill: #07695f; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #e6edf3; }
+    .note { fill: #b1bbc6; }
+    .canvas { fill: #16191d; }
+    .neutral { fill: #22282f; stroke: #404954; }
+    .good { fill: #183432; stroke: #335652; }
+    .line { stroke: #9ba6b4; }
+    .value { fill: #7bdcc9; }
+  }
+  @media (max-width: 460px) {
+    text { font-size: 15px; }
+  }
+</style>
+<rect class="canvas" width="504" height="205"/>
+<defs>
+  <marker id="tip" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+    <path class="line" d="M1 1 6 4 1 7"/>
+  </marker>
+</defs>
+<g class="line" marker-end="url(#tip)">
+  <path d="M104 72H141"/>
+  <path d="M232 72H269"/>
+  <path d="M360 72H397"/>
+  <path d="M104 72H116Q124 72 124 80V153Q124 161 132 161H141"/>
+  <path d="M232 72H244Q252 72 252 80V153Q252 161 260 161H269"/>
+  <path d="M360 72H372Q380 72 380 80V153Q380 161 388 161H397"/>
+</g>
+<text class="note" x="60" y="26">Start</text>
+<rect class="good" x="16" y="44" width="88" height="56" rx="8"/>
+<text class="strong" x="60" y="68">Empty</text>
+<text class="value" x="60" y="89">1/8</text>
+<text class="note" x="188" y="26">First bit</text>
+<rect class="good" x="144" y="44" width="88" height="56" rx="8"/>
+<text class="strong" x="188" y="68">1</text>
+<text class="value" x="188" y="89">1/4</text>
+<rect class="neutral" x="144" y="133" width="88" height="56" rx="8"/>
+<text class="strong" x="188" y="157">0</text>
+<text class="note" x="188" y="178">0</text>
+<text class="note" x="316" y="26">Second bit</text>
+<rect class="good" x="272" y="44" width="88" height="56" rx="8"/>
+<text class="strong" x="316" y="68">1 0</text>
+<text class="value" x="316" y="89">1/2</text>
+<rect class="neutral" x="272" y="133" width="88" height="56" rx="8"/>
+<text class="strong" x="316" y="157">1 1</text>
+<text class="note" x="316" y="178">0</text>
+<text class="note" x="444" y="26">Reward</text>
+<rect class="good" x="400" y="44" width="88" height="56" rx="8"/>
+<text class="strong" x="444" y="68">1 0 1</text>
+<text class="value" x="444" y="89">1</text>
+<rect class="neutral" x="400" y="133" width="88" height="56" rx="8"/>
+<text class="strong" x="444" y="157">1 0 0</text>
+<text class="note" x="444" y="178">0</text>
+</svg>

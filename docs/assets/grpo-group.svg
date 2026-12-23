@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 454" width="560" height="302.67" role="img" aria-labelledby="title desc">
+<title id="title">One task, four rewards</title>
+<desc id="desc">Four completions with rewards one, one, zero, zero have mean and population standard deviation one half. All sampled tokens in each row share its normalized advantage.</desc>
+<style>
+  @media (prefers-color-scheme: dark) {
+    text { fill: #e6edf3; }
+    path[stroke="#828487"] { stroke: #9ba6b4; }
+    .canvas { fill: #16191d; }
+    .neutral { fill: #22282f; }
+    .neutral[stroke] { stroke: #404954; }
+    path[stroke="#86888b"] { stroke: #9ba6b4; }
+    .secondary { fill: #b1bbc6; }
+    path[stroke="#d7d9db"] { stroke: #39424d; }
+  }
+  @media (max-width: 460px) {
+    .heading { font-size: 25px; }
+    .label { font-size: 24px; }
+  }
+</style>
+<defs>
+  <marker id="tip" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M2 1.5 10 6 2 10.5" stroke="#828487" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect class="canvas" width="100%" height="100%" fill="#fafafa"/>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+  <rect class="neutral" x="288" y="25" width="264" height="70" rx="18" fill="#f1f1f1" stroke="#dcdcdc" stroke-width="1.4"/>
+  <text class="heading" x="420" y="69" font-size="22" font-weight="600" fill="#38393a" text-anchor="middle">One task</text>
+  <path d="M333 95V107q0 12 -12 12H126q-12 0 -12 12V165" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect class="neutral" x="24" y="167" width="180" height="190" rx="15" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <text class="label" x="114" y="205" font-size="21" font-weight="600" fill="#202124" text-anchor="middle">Draw A</text>
+  <text class="label secondary" x="114" y="240" font-size="21" font-weight="400" fill="#5d5e60" text-anchor="middle">Reward 1</text>
+  <text class="label" x="114" y="277" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">A ≈ +1</text>
+  <path d="M42 299L186 299" fill="none" stroke="#d7d9db" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="label" x="114" y="334" font-size="21" font-weight="400" fill="#323334" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">0 1 1 0</text>
+  <path d="M391 95V127q0 12 -12 12H330q-12 0 -12 12V165" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect class="neutral" x="228" y="167" width="180" height="190" rx="15" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <text class="label" x="318" y="205" font-size="21" font-weight="600" fill="#202124" text-anchor="middle">Draw B</text>
+  <text class="label secondary" x="318" y="240" font-size="21" font-weight="400" fill="#5d5e60" text-anchor="middle">Reward 1</text>
+  <text class="label" x="318" y="277" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">A ≈ +1</text>
+  <path d="M246 299L390 299" fill="none" stroke="#d7d9db" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="label" x="318" y="334" font-size="21" font-weight="400" fill="#323334" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">0 1 1 1</text>
+  <path d="M449 95V127q0 12 12 12H510q12 0 12 12V165" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect class="neutral" x="432" y="167" width="180" height="190" rx="15" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <text class="label" x="522" y="205" font-size="21" font-weight="600" fill="#202124" text-anchor="middle">Draw C</text>
+  <text class="label secondary" x="522" y="240" font-size="21" font-weight="400" fill="#5d5e60" text-anchor="middle">Reward 0</text>
+  <text class="label" x="522" y="277" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">A ≈ −1</text>
+  <path d="M450 299L594 299" fill="none" stroke="#d7d9db" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="label" x="522" y="334" font-size="21" font-weight="400" fill="#323334" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">0 1 0 0</text>
+  <path d="M507 95V107q0 12 12 12H714q12 0 12 12V165" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect class="neutral" x="636" y="167" width="180" height="190" rx="15" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <text class="label" x="726" y="205" font-size="21" font-weight="600" fill="#202124" text-anchor="middle">Draw D</text>
+  <text class="label secondary" x="726" y="240" font-size="21" font-weight="400" fill="#5d5e60" text-anchor="middle">Reward 0</text>
+  <text class="label" x="726" y="277" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">A ≈ −1</text>
+  <path d="M654 299L798 299" fill="none" stroke="#d7d9db" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="label" x="726" y="334" font-size="21" font-weight="400" fill="#323334" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">0 1 1 0</text>
+  <text class="label secondary" x="420" y="394" font-size="20" font-weight="400" fill="#5d5e60" text-anchor="middle">Action mask    ·    1 = sampled token    ·    0 = context or pad</text>
+  <text class="label" x="420" y="430" font-size="21" font-weight="500" fill="#202124" text-anchor="middle">Mean = 0.5    ·    Population standard deviation = 0.5</text>
+</g>
+</svg>

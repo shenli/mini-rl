@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 196" width="504" height="196" role="img" aria-labelledby="title desc">
+<title id="title">Two judges give opposite gradients</title>
+<desc id="desc">Each column gives the relative advantages for one last bit. When the target flips, so do the signs. The loss gradients for the logit of one are plus and minus one half.</desc>
+<style>
+  text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #24292f; text-anchor: middle; }
+  .strong { font-weight: 600; }
+  .note { fill: #545d67; }
+  .canvas { fill: #fafafa; }
+  .neutral { fill: #f1f3f5; stroke: #d9dee3; }
+  .good { fill: #e8f5f2; stroke: #b8dcd5; }
+  .line { stroke: #858e98; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .grad { stroke: #5555a4; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #e6edf3; }
+    .note { fill: #b1bbc6; }
+    .canvas { fill: #16191d; }
+    .neutral { fill: #22282f; stroke: #404954; }
+    .good { fill: #183432; stroke: #335652; }
+    .line { stroke: #9ba6b4; }
+    .grad { stroke: #b7b8ff; }
+  }
+  @media (max-width: 460px) {
+    text { font-size: 15px; }
+  }
+</style>
+<rect class="canvas" width="504" height="196"/>
+<text class="note" x="63" y="27">Last bit</text>
+<text class="note" x="407" y="27">Gradient for logit 1</text>
+<path class="line" d="M16 45H488" opacity=".45"/>
+<path class="line" d="M407 57V149" stroke-dasharray="2 4"/>
+<text class="note" x="63" y="177">Mean</text>
+<path class="line" d="M16 149H488" opacity=".45"/>
+<text class="strong" x="407" y="177">0</text>
+<text class="strong" x="140" y="27">0</text>
+<text class="strong" x="188" y="27">1</text>
+<text class="strong" x="236" y="27">0</text>
+<text class="strong" x="284" y="27">1</text>
+<text x="63" y="81">Target 0</text>
+<rect class="good" x="120" y="60" width="40" height="32" rx="6"/>
+<text class="strong" x="140" y="81">+1</text>
+<rect class="neutral" x="168" y="60" width="40" height="32" rx="6"/>
+<text class="strong" x="188" y="81">−1</text>
+<rect class="good" x="216" y="60" width="40" height="32" rx="6"/>
+<text class="strong" x="236" y="81">+1</text>
+<rect class="neutral" x="264" y="60" width="40" height="32" rx="6"/>
+<text class="strong" x="284" y="81">−1</text>
+<path class="grad" d="M407 76h44m-6 -5 6 5 -6 5"/>
+<text x="365" y="81">+0.5</text>
+<text x="63" y="133">Target 1</text>
+<rect class="neutral" x="120" y="112" width="40" height="32" rx="6"/>
+<text class="strong" x="140" y="133">−1</text>
+<rect class="good" x="168" y="112" width="40" height="32" rx="6"/>
+<text class="strong" x="188" y="133">+1</text>
+<rect class="neutral" x="216" y="112" width="40" height="32" rx="6"/>
+<text class="strong" x="236" y="133">−1</text>
+<rect class="good" x="264" y="112" width="40" height="32" rx="6"/>
+<text class="strong" x="284" y="133">+1</text>
+<path class="grad" d="M407 128h-44m6 -5 6 5 6 5"/>
+<text x="449" y="133">−0.5</text>
+<text class="note" x="140" y="177">0</text>
+<text class="note" x="188" y="177">0</text>
+<text class="note" x="236" y="177">0</text>
+<text class="note" x="284" y="177">0</text>
+</svg>

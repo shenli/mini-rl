@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 588" width="567" height="392.23" role="img" aria-labelledby="title desc">
+<title id="title">Three schedules on a common illustrative clock</title>
+<desc id="desc">Two lanes per schedule. Rollout and training alternate in sync. Lookahead overlaps one batch. Fully asynchronous producers can complete more than one group while training runs.</desc>
+<style>
+  @media (prefers-color-scheme: dark) {
+    text { fill: #e6edf3; }
+    .canvas { fill: #16191d; }
+    .secondary { fill: #b1bbc6; }
+    .neutral { fill: #22282f; }
+    .neutral[stroke] { stroke: #404954; }
+    .rollout { fill: #183432; }
+    .rollout[stroke] { stroke: #335652; }
+    .training { fill: #282943; }
+    .training[stroke] { stroke: #46496b; }
+    path[stroke="#77787b"] { stroke: #a4adba; }
+    path[stroke="#d7d9db"] { stroke: #39424d; }
+  }
+  @media (max-width: 460px) {
+    .compact { font-size: 22px; }
+    .heading { font-size: 25px; }
+    .label { font-size: 24px; }
+  }
+</style>
+<rect class="canvas" width="100%" height="100%" fill="#fafafa"/>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+  <text class="heading" x="28" y="48" font-size="22" font-weight="600" fill="#242526" text-anchor="start">Overlap and publication</text>
+  <text class="label secondary" x="822" y="48" font-size="20" font-weight="400" fill="#5d5e60" text-anchor="end">Illustrative time →</text>
+  <text class="label" x="28" y="94" font-size="21" font-weight="600" fill="#252627" text-anchor="start">Synchronous</text>
+  <text class="label secondary" x="28" y="136" font-size="20" font-weight="400" fill="#58595a" text-anchor="start">Rollout</text>
+  <rect class="neutral" x="157" y="109" width="664" height="40" rx="9" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <text class="label secondary" x="28" y="185" font-size="20" font-weight="400" fill="#58595a" text-anchor="start">Train</text>
+  <rect class="neutral" x="157" y="158" width="664" height="40" rx="9" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <rect class="rollout" x="158" y="109" width="164" height="40" rx="9" fill="#eaf6f4" stroke="#d1dfdd" stroke-width="1.4"/>
+  <text class="label" x="240" y="136" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">A · v0</text>
+  <rect class="training" x="324" y="158" width="164" height="40" rx="9" fill="#f2f2fd" stroke="#dadbea" stroke-width="1.4"/>
+  <text class="label" x="406" y="185" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">A</text>
+  <rect class="rollout" x="490" y="109" width="164" height="40" rx="9" fill="#eaf6f4" stroke="#d1dfdd" stroke-width="1.4"/>
+  <text class="label" x="572" y="136" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">B · v1</text>
+  <rect class="training" x="656" y="158" width="164" height="40" rx="9" fill="#f2f2fd" stroke="#dadbea" stroke-width="1.4"/>
+  <text class="label" x="738" y="185" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">B</text>
+  <path d="M489 104L489 205" fill="none" stroke="#77787b" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+  <text class="compact secondary" x="489" y="93" font-size="19" font-weight="400" fill="#555659" text-anchor="middle">Publish v1</text>
+  <path d="M821 104L821 205" fill="none" stroke="#77787b" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+  <text class="compact secondary" x="821" y="93" font-size="19" font-weight="400" fill="#555659" text-anchor="end">Publish v2</text>
+  <text class="label" x="28" y="248" font-size="21" font-weight="600" fill="#252627" text-anchor="start">One batch ahead</text>
+  <text class="label secondary" x="28" y="290" font-size="20" font-weight="400" fill="#58595a" text-anchor="start">Rollout</text>
+  <rect class="neutral" x="157" y="263" width="664" height="40" rx="9" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <text class="label secondary" x="28" y="339" font-size="20" font-weight="400" fill="#58595a" text-anchor="start">Train</text>
+  <rect class="neutral" x="157" y="312" width="664" height="40" rx="9" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <rect class="rollout" x="158" y="263" width="164" height="40" rx="9" fill="#eaf6f4" stroke="#d1dfdd" stroke-width="1.4"/>
+  <text class="label" x="240" y="290" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">A · v0</text>
+  <rect class="training" x="324" y="312" width="164" height="40" rx="9" fill="#f2f2fd" stroke="#dadbea" stroke-width="1.4"/>
+  <text class="label" x="406" y="339" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">A</text>
+  <rect class="rollout" x="324" y="263" width="164" height="40" rx="9" fill="#eaf6f4" stroke="#d1dfdd" stroke-width="1.4"/>
+  <text class="label" x="406" y="290" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">B · v0</text>
+  <rect class="training" x="490" y="312" width="164" height="40" rx="9" fill="#f2f2fd" stroke="#dadbea" stroke-width="1.4"/>
+  <text class="label" x="572" y="339" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">B</text>
+  <rect class="rollout" x="490" y="263" width="164" height="40" rx="9" fill="#eaf6f4" stroke="#d1dfdd" stroke-width="1.4"/>
+  <text class="label" x="572" y="290" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">C · v1</text>
+  <path d="M489 258L489 359" fill="none" stroke="#77787b" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+  <text class="compact secondary" x="489" y="247" font-size="19" font-weight="400" fill="#555659" text-anchor="middle">Publish v1</text>
+  <path d="M655 258L655 359" fill="none" stroke="#77787b" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+  <text class="compact secondary" x="655" y="247" font-size="19" font-weight="400" fill="#555659" text-anchor="middle">Publish v2</text>
+  <text class="label" x="28" y="402" font-size="21" font-weight="600" fill="#252627" text-anchor="start">Fully asynchronous</text>
+  <text class="label secondary" x="28" y="444" font-size="20" font-weight="400" fill="#58595a" text-anchor="start">Rollout</text>
+  <rect class="neutral" x="157" y="417" width="664" height="40" rx="9" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <text class="label secondary" x="28" y="493" font-size="20" font-weight="400" fill="#58595a" text-anchor="start">Train</text>
+  <rect class="neutral" x="157" y="466" width="664" height="40" rx="9" fill="#f3f4f5" stroke="#d9dbde" stroke-width="1.4"/>
+  <rect class="rollout" x="158" y="417" width="164" height="40" rx="9" fill="#eaf6f4" stroke="#d1dfdd" stroke-width="1.4"/>
+  <text class="label" x="240" y="444" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">A · v0</text>
+  <rect class="training" x="324" y="466" width="164" height="40" rx="9" fill="#f2f2fd" stroke="#dadbea" stroke-width="1.4"/>
+  <text class="label" x="406" y="493" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">A</text>
+  <rect class="rollout" x="324" y="417" width="164" height="40" rx="9" fill="#eaf6f4" stroke="#d1dfdd" stroke-width="1.4"/>
+  <text class="label" x="406" y="444" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">B · v0</text>
+  <rect class="training" x="490" y="466" width="164" height="40" rx="9" fill="#f2f2fd" stroke="#dadbea" stroke-width="1.4"/>
+  <text class="label" x="572" y="493" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">B</text>
+  <rect class="rollout" x="490" y="417" width="81" height="40" rx="9" fill="#eaf6f4" stroke="#d1dfdd" stroke-width="1.4"/>
+  <text class="compact" x="530.5" y="444" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">C v1</text>
+  <rect class="rollout" x="573" y="417" width="81" height="40" rx="9" fill="#eaf6f4" stroke="#d1dfdd" stroke-width="1.4"/>
+  <text class="compact" x="613.5" y="444" font-size="20" font-weight="600" fill="#191a1b" text-anchor="middle">D v1</text>
+  <path d="M489 412L489 513" fill="none" stroke="#77787b" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+  <text class="compact secondary" x="489" y="401" font-size="19" font-weight="400" fill="#555659" text-anchor="middle">Publish v1</text>
+  <path d="M655 412L655 513" fill="none" stroke="#77787b" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+  <text class="compact secondary" x="655" y="401" font-size="19" font-weight="400" fill="#555659" text-anchor="middle">Publish v2</text>
+  <path d="M28 537L822 537" fill="none" stroke="#d7d9db" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="label secondary" x="425" y="569" font-size="20" font-weight="400" fill="#5d5e60" text-anchor="middle">A–D = rollout work   ·   v = sampling version   ·   Gray gaps = idle</text>
+</g>
+</svg>

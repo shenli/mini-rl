@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 516" width="480" height="344" role="img" aria-labelledby="title desc">
+<title id="title">The same 32 correct guesses can give different training signals</title>
+<desc id="desc">Each cell represents one of the 81 pairs of hidden values. Repeating 9 gets all four guesses right for eight pairs. Guessing 9, 10, 11 and 12 gets one right for each of 32 pairs. Blank cells have no hits.</desc>
+<style>
+  @media (prefers-color-scheme: dark) {
+    text:not(.hit) { fill: #e6edf3; }
+    .canvas { fill: #16191d; }
+    .secondary { fill: #b1bbc6; }
+    .paper { fill: #1c2026; }
+    .paper[stroke] { stroke: #404954; }
+    .empty { fill: #29313a; }
+    .secondary text { fill: #b1bbc6; }
+  }
+  @media (max-width: 460px) {
+    .label { font-size: 21px; }
+  }
+</style>
+<rect class="canvas" width="720" height="516" fill="#fafafa"/>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" text-anchor="middle" fill="#172033">
+  <text x="360" y="37" font-size="22" font-weight="600">Correct guesses per task</text>
+  <text class="secondary" x="360" y="68" font-size="20" fill="#49576a">Apple value by row · Banana value by column · Blank means zero</text>
+  <g id="repeated">
+    <rect class="paper" x="16" y="91" width="340" height="407" rx="14" stroke="#dce1e7" stroke-width="1.3" fill="white"/>
+    <text x="186" y="125" font-size="21" font-weight="600">Guess 9, 9, 9, 9</text>
+    <g class="label secondary" font-size="19" fill="#49576a">
+      <text x="81" y="159">1</text><text x="45" y="191">1</text>
+      <text x="111" y="159">2</text><text x="45" y="221">2</text>
+      <text x="141" y="159">3</text><text x="45" y="251">3</text>
+      <text x="171" y="159">4</text><text x="45" y="281">4</text>
+      <text x="201" y="159">5</text><text x="45" y="311">5</text>
+      <text x="231" y="159">6</text><text x="45" y="341">6</text>
+      <text x="261" y="159">7</text><text x="45" y="371">7</text>
+      <text x="291" y="159">8</text><text x="45" y="401">8</text>
+      <text x="321" y="159">9</text><text x="45" y="431">9</text>
+    </g>
+    <g font-size="20" font-weight="500">
+      <rect class="empty" x="68" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="98" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="128" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="158" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="188" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="218" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="248" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="278" y="171" width="26" height="26" rx="5" fill="#55677d"/><text class="hit" x="291" y="191" fill="#ffffff">4</text>
+      <rect class="empty" x="308" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="68" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="98" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="128" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="158" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="188" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="218" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="248" y="201" width="26" height="26" rx="5" fill="#55677d"/><text class="hit" x="261" y="221" fill="#ffffff">4</text>
+      <rect class="empty" x="278" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="308" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="68" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="98" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="128" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="158" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="188" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="218" y="231" width="26" height="26" rx="5" fill="#55677d"/><text class="hit" x="231" y="251" fill="#ffffff">4</text>
+      <rect class="empty" x="248" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="278" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="308" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="68" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="98" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="128" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="158" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="188" y="261" width="26" height="26" rx="5" fill="#55677d"/><text class="hit" x="201" y="281" fill="#ffffff">4</text>
+      <rect class="empty" x="218" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="248" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="278" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="308" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="68" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="98" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="128" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="158" y="291" width="26" height="26" rx="5" fill="#55677d"/><text class="hit" x="171" y="311" fill="#ffffff">4</text>
+      <rect class="empty" x="188" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="218" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="248" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="278" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="308" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="68" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="98" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="128" y="321" width="26" height="26" rx="5" fill="#55677d"/><text class="hit" x="141" y="341" fill="#ffffff">4</text>
+      <rect class="empty" x="158" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="188" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="218" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="248" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="278" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="308" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="68" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="98" y="351" width="26" height="26" rx="5" fill="#55677d"/><text class="hit" x="111" y="371" fill="#ffffff">4</text>
+      <rect class="empty" x="128" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="158" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="188" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="218" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="248" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="278" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="308" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="68" y="381" width="26" height="26" rx="5" fill="#55677d"/><text class="hit" x="81" y="401" fill="#ffffff">4</text>
+      <rect class="empty" x="98" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="128" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="158" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="188" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="218" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="248" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="278" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="308" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="68" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="98" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="128" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="158" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="188" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="218" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="248" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="278" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="308" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+    </g>
+    <text x="186" y="477" font-size="21" font-weight="500">32 hits · 0 mixed groups</text>
+  </g>
+  <g id="different">
+    <rect class="paper" x="364" y="91" width="340" height="407" rx="14" stroke="#dce1e7" stroke-width="1.3" fill="white"/>
+    <text x="534" y="125" font-size="21" font-weight="600">Guess 9, 10, 11, 12</text>
+    <g class="label secondary" font-size="19" fill="#49576a">
+      <text x="429" y="159">1</text><text x="393" y="191">1</text>
+      <text x="459" y="159">2</text><text x="393" y="221">2</text>
+      <text x="489" y="159">3</text><text x="393" y="251">3</text>
+      <text x="519" y="159">4</text><text x="393" y="281">4</text>
+      <text x="549" y="159">5</text><text x="393" y="311">5</text>
+      <text x="579" y="159">6</text><text x="393" y="341">6</text>
+      <text x="609" y="159">7</text><text x="393" y="371">7</text>
+      <text x="639" y="159">8</text><text x="393" y="401">8</text>
+      <text x="669" y="159">9</text><text x="393" y="431">9</text>
+    </g>
+    <g font-size="20" font-weight="500">
+      <rect class="empty" x="416" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="446" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="476" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="506" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="536" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="566" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="596" y="171" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="626" y="171" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="639" y="191" fill="#ffffff">1</text>
+      <rect x="656" y="171" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="669" y="191" fill="#ffffff">1</text>
+      <rect class="empty" x="416" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="446" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="476" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="506" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="536" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="566" y="201" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="596" y="201" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="609" y="221" fill="#ffffff">1</text>
+      <rect x="626" y="201" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="639" y="221" fill="#ffffff">1</text>
+      <rect x="656" y="201" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="669" y="221" fill="#ffffff">1</text>
+      <rect class="empty" x="416" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="446" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="476" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="506" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="536" y="231" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="566" y="231" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="579" y="251" fill="#ffffff">1</text>
+      <rect x="596" y="231" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="609" y="251" fill="#ffffff">1</text>
+      <rect x="626" y="231" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="639" y="251" fill="#ffffff">1</text>
+      <rect x="656" y="231" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="669" y="251" fill="#ffffff">1</text>
+      <rect class="empty" x="416" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="446" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="476" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="506" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="536" y="261" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="549" y="281" fill="#ffffff">1</text>
+      <rect x="566" y="261" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="579" y="281" fill="#ffffff">1</text>
+      <rect x="596" y="261" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="609" y="281" fill="#ffffff">1</text>
+      <rect x="626" y="261" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="639" y="281" fill="#ffffff">1</text>
+      <rect class="empty" x="656" y="261" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="416" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="446" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="476" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="506" y="291" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="519" y="311" fill="#ffffff">1</text>
+      <rect x="536" y="291" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="549" y="311" fill="#ffffff">1</text>
+      <rect x="566" y="291" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="579" y="311" fill="#ffffff">1</text>
+      <rect x="596" y="291" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="609" y="311" fill="#ffffff">1</text>
+      <rect class="empty" x="626" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="656" y="291" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="416" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="446" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="476" y="321" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="489" y="341" fill="#ffffff">1</text>
+      <rect x="506" y="321" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="519" y="341" fill="#ffffff">1</text>
+      <rect x="536" y="321" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="549" y="341" fill="#ffffff">1</text>
+      <rect x="566" y="321" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="579" y="341" fill="#ffffff">1</text>
+      <rect class="empty" x="596" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="626" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="656" y="321" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="416" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="446" y="351" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="459" y="371" fill="#ffffff">1</text>
+      <rect x="476" y="351" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="489" y="371" fill="#ffffff">1</text>
+      <rect x="506" y="351" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="519" y="371" fill="#ffffff">1</text>
+      <rect x="536" y="351" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="549" y="371" fill="#ffffff">1</text>
+      <rect class="empty" x="566" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="596" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="626" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="656" y="351" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="416" y="381" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="429" y="401" fill="#ffffff">1</text>
+      <rect x="446" y="381" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="459" y="401" fill="#ffffff">1</text>
+      <rect x="476" y="381" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="489" y="401" fill="#ffffff">1</text>
+      <rect x="506" y="381" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="519" y="401" fill="#ffffff">1</text>
+      <rect class="empty" x="536" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="566" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="596" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="626" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="656" y="381" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect x="416" y="411" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="429" y="431" fill="#ffffff">1</text>
+      <rect x="446" y="411" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="459" y="431" fill="#ffffff">1</text>
+      <rect x="476" y="411" width="26" height="26" rx="5" fill="#0c776e"/><text class="hit" x="489" y="431" fill="#ffffff">1</text>
+      <rect class="empty" x="506" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="536" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="566" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="596" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="626" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+      <rect class="empty" x="656" y="411" width="26" height="26" rx="5" fill="#eff2f5"/>
+    </g>
+    <text x="534" y="477" font-size="21" font-weight="500">32 hits · 32 mixed groups</text>
+  </g>
+</g>
+</svg>

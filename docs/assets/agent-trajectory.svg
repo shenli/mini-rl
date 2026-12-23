@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 507" width="533" height="337.79" role="img" aria-labelledby="title desc">
+<title id="title">Two tool calls and one final answer</title>
+<desc id="desc">The model requests apple and receives 17. It requests banana and receives 25. The verifier awards one point for the sum 42.</desc>
+<style>
+  @media (prefers-color-scheme: dark) {
+    text { fill: #e6edf3; }
+    path[stroke="#828487"] { stroke: #9ba6b4; }
+    .canvas { fill: #16191d; }
+    .neutral { fill: #22282f; }
+    .neutral[stroke] { stroke: #404954; }
+    path[stroke="#86888b"] { stroke: #9ba6b4; }
+    .rollout { fill: #183432; }
+    .rollout[stroke] { stroke: #335652; }
+    .tool { fill: #382d23; }
+    .tool[stroke] { stroke: #5f4a38; }
+    .secondary { fill: #b1bbc6; }
+    path[stroke="#d7d9db"] { stroke: #39424d; }
+  }
+  @media (max-width: 460px) {
+    .heading { font-size: 25px; }
+    .label { font-size: 24px; }
+  }
+</style>
+<defs>
+  <marker id="tip" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M2 1.5 10 6 2 10.5" stroke="#828487" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect class="canvas" width="100%" height="100%" fill="#fafafa"/>
+<g font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+  <rect class="neutral" x="212" y="22" width="376" height="64" rx="16" fill="#f1f1f1" stroke="#dcdcdc" stroke-width="1.4"/>
+  <text class="label" x="400" y="61" font-size="21" font-weight="600" fill="#38393a" text-anchor="middle">Task · Add apple and banana</text>
+  <path d="M400 86V102Q400 113 388 113H216Q204 113 204 125V145" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <rect class="rollout" x="24" y="147" width="360" height="330" rx="13" fill="#eaf6f4" stroke="#d1dfdd" stroke-width="1.4"/>
+  <rect class="tool" x="416" y="147" width="360" height="330" rx="13" fill="#fcf4ed" stroke="#e4dcd5" stroke-width="1.4"/>
+  <text class="heading" x="204" y="185" font-size="22" font-weight="600" fill="#202124" text-anchor="middle">Assistant</text>
+  <text class="heading" x="596" y="185" font-size="22" font-weight="600" fill="#202124" text-anchor="middle">Environment</text>
+  <text class="label secondary" x="204" y="214" font-size="20" font-weight="400" fill="#5d5e60" text-anchor="middle">Sampled actions</text>
+  <text class="label secondary" x="596" y="214" font-size="20" font-weight="400" fill="#5d5e60" text-anchor="middle">Tool observations</text>
+  <path d="M46 236L362 236" fill="none" stroke="#d7d9db" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M438 236L754 236" fill="none" stroke="#d7d9db" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="label" x="204" y="282" font-size="21" font-weight="400" fill="#202124" text-anchor="middle">lookup(apple)</text>
+  <text class="label" x="596" y="282" font-size="21" font-weight="400" fill="#202124" text-anchor="middle">apple = 17</text>
+  <path d="M320 275L480 275" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <path d="M596 291v12q0 11 -11 11H215q-11 0 -11 11v9" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text class="label" x="204" y="360" font-size="21" font-weight="400" fill="#202124" text-anchor="middle">lookup(banana)</text>
+  <text class="label" x="596" y="360" font-size="21" font-weight="400" fill="#202124" text-anchor="middle">banana = 25</text>
+  <path d="M320 353L480 353" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <path d="M596 369v12q0 11 -11 11H215q-11 0 -11 11v9" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+  <text class="label" x="204" y="438" font-size="21" font-weight="400" fill="#202124" text-anchor="middle">final(42)</text>
+  <text class="label" x="596" y="438" font-size="21" font-weight="400" fill="#202124" text-anchor="middle">Verifier · reward 1</text>
+  <path d="M320 431L480 431" fill="none" stroke="#86888b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+</g>
+</svg>

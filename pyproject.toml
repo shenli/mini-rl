@@ -1,7 +1,7 @@
 [project]
 name = "mini-rl"
 version = "0.1.0"
-description = "Add your description here"
+description = "Learn reinforcement learning in PyTorch, from a three-bit policy to asynchronous tool-using agents."
 readme = "README.md"
 authors = [
     { name = "Li Shen", email = "shenli3514@gmail.com" }
