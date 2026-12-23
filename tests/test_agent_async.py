@@ -3,6 +3,10 @@ import time
 
 import pytest
 
+from threading import Event
+
+from test_agent_concurrent import ScriptedAgentBackend
+
 from mini_rl.agent_async import (
     FullyAsyncAgentRuntime,
     WeightSnapshot,
@@ -16,7 +20,6 @@ from mini_rl.lookup_env import (
 )
 
 from test_agent_concurrent import ScriptedAgentBackend
-
 
 def make_runtime(**overrides):
     """Create a small deterministic runtime for tests."""
@@ -50,7 +53,6 @@ def make_runtime(**overrides):
     config.update(overrides)
 
     return FullyAsyncAgentRuntime(**config)
-
 
 def wait_for_ready(
     runtime,
@@ -412,4 +414,144 @@ def test_runtime_propagates_backend_failure():
                 groups_per_step=1,
                 timeout_s=5,
             )
-            
+
+
+class BlockingCancellationBackend(ScriptedAgentBackend):
+    """A fake inference backend with a controllable old request.
+
+    Version 0 generation blocks until the test releases it.
+    This lets the test publish new weights while old inference
+    is still running.
+    """
+
+    def __init__(self):
+        super().__init__()
+
+        self.version = 0
+
+        self.started = Event()
+        self.release = Event()
+        self.synced = Event()
+
+        self.old_generation_batches = 0
+
+    def sample_batch(self, prefixes):
+        """Block the old policy's generation deterministically."""
+        if self.version == 0:
+            self.old_generation_batches += 1
+
+            self.started.set()
+
+            if not self.release.wait(timeout=10):
+                raise TimeoutError(
+                    "Test did not release inference"
+                )
+
+        return super().sample_batch(prefixes)
+
+    def install(self, snapshot):
+        """Simulate installing a new rollout policy."""
+        self.version = snapshot.version
+
+        self.synced.set()
+        
+
+def test_cancel_stale_group_before_weight_sync():
+    """Cancellation must not allow premature weight installation."""
+    backend = BlockingCancellationBackend()
+
+    with make_runtime(
+        backend=backend,
+        apply_weights=backend.install,
+        max_active_groups=1,
+        buffer_capacity=1,
+        max_policy_lag=0,
+        cancel_stale=True,
+        group_size=2,
+        max_batch_size=2,
+    ) as runtime:
+        try:
+            assert backend.started.wait(timeout=5)
+
+            # The old inference call is still running.
+            runtime.publish_weights(
+                WeightSnapshot(
+                    version=1,
+                    state_dict={},
+                )
+            )
+
+            # Cancellation was requested, but the old GPU
+            # operation has not finished yet.
+            assert not backend.synced.is_set()
+
+            stats = runtime.stats()
+
+            assert stats.in_flight_groups == 1
+
+            # The group must still own its reserved slot.
+            assert stats.reserved_slots == 1
+
+        finally:
+            # Always unblock the fake backend, including
+            # when an assertion fails.
+            backend.release.set()
+
+        assert backend.synced.wait(timeout=5)
+
+        groups = runtime.take_batch(
+            1,
+            timeout_s=10,
+        )
+
+        assert groups[0].policy_version == 1
+
+        stats = runtime.stats()
+
+        assert stats.cancelled_groups == 1
+
+        # No additional old-policy generation batch should
+        # execute after the blocked batch has completed.
+        assert backend.old_generation_batches == 1
+
+    final_stats = runtime.stats()
+
+    assert final_stats.admitted_groups == (
+        final_stats.generated_groups
+        + final_stats.cancelled_groups
+    )
+
+    assert final_stats.generated_groups == (
+        final_stats.consumed_groups
+        + final_stats.filtered_groups
+        + final_stats.stale_dropped
+        + final_stats.shutdown_dropped
+    )
+
+def test_filtering_releases_admission_credits():
+    """Filtered groups must not permanently consume the budget."""
+    with make_runtime(
+        max_active_groups=4,
+        buffer_capacity=4,
+        max_policy_lag=0,
+        admission_groups_per_step=2,
+        dynamic_filter=True,
+    ) as runtime:
+        # The scripted backend generates equally rewarded
+        # trajectories, so all groups are filtered.
+        with pytest.raises(TaskSourceExhausted):
+            runtime.take_batch(
+                2,
+                timeout_s=10,
+            )
+
+        stats = runtime.stats()
+
+        assert stats.filtered_groups > 0
+
+        assert stats.consumed_groups == 0
+        assert stats.training_groups == 0
+
+        assert stats.admitted_groups == (
+            stats.filtered_groups
+        )

@@ -5,6 +5,8 @@ import re
 from dataclasses import asdict, dataclass
 from typing import Callable, Literal, Protocol
 
+from mini_rl.agent_control import CancellationToken
+
 
 @dataclass(frozen=True)
 class Message:
@@ -433,6 +435,8 @@ def rollout_episode(
     env: Environment,
     verifier: Verifier,
     max_turns: int = 6,
+    *,
+    cancellation: CancellationToken | None = None
 ) -> Trajectory:
     """Execute and score one independent agent episode.
 
@@ -454,14 +458,21 @@ def rollout_episode(
     Environment cleanup is guaranteed through finally,
     including when generation or verification fails.
     """
+    if cancellation is None:
+        cancellation = CancellationToken()
+
     try:
         if max_turns < 1:
             raise ValueError(
                 "max_turns must be positive"
             )
 
+        cancellation.checkpoint()
+
         # Initialize the external world.
         initial_observation = env.reset()
+
+        cancellation.checkpoint()
 
         # Construct the prompt independently
         # of the environment implementation.
@@ -484,9 +495,11 @@ def rollout_episode(
 
         # Multi-turn agent execution.
         for _ in range(max_turns):
+            cancellation.checkpoint()
             raw_output = policy.generate(
                 tuple(history)
             )
+            cancellation.checkpoint()
 
             action = parse_action(raw_output)
 
@@ -511,8 +524,9 @@ def rollout_episode(
             else:
                 # Only actual tool calls are sent
                 # to the environment.
+                cancellation.checkpoint()
                 observation = env.execute(action)
-
+                cancellation.checkpoint()
             turn = Turn(
                 raw_output=raw_output,
                 action=action,
@@ -528,6 +542,7 @@ def rollout_episode(
 
         # Evaluate the completed episode before
         # destroying the environment.
+        cancellation.checkpoint()
         reward = float(
             verifier.evaluate(
                 task,
@@ -535,6 +550,7 @@ def rollout_episode(
                 final_answer,
             )
         )
+        cancellation.checkpoint()
 
         if not math.isfinite(reward):
             raise ValueError("Non-finite reward")

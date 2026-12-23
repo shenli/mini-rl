@@ -3,7 +3,7 @@ from concurrent.futures import (
     Future,
     ThreadPoolExecutor,
 )
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from threading import Condition, Thread
 from typing import Callable, Iterable
 
@@ -31,6 +31,13 @@ from mini_rl.agent_concurrent import (
     BatchTokenBackend,
     BatchingTokenBackend,
     BatchSchedulerStats,
+    CancellableTokenBackend,
+)
+
+from mini_rl.agent_control import (
+    AdmissionBudget,
+    CancellationToken,
+    collect_group_results,
 )
 
 
@@ -137,33 +144,34 @@ class VersionedAgentGroup:
         )
 
 
-@dataclass(frozen=True)
+@dataclass
 class InFlightAgentGroup:
-    """A group whose episodes are still running.
+    """A rollout group that still owns active execution resources.
 
-    Each future corresponds to exactly one independent
-    agent episode.
+    All trajectories in the group share one cancellation token.
 
-    A group reserves one buffer slot from admission until
-    it is consumed, filtered, or discarded.
+    A cancellation request does not release the reserved slot.
+    The slot is released only after every future has completed.
     """
 
     group_id: int
     policy_version: int
     submitted_at: float
+    futures: tuple[Future[TokenTrajectory], ...]
 
-    futures: tuple[
-        Future[TokenTrajectory],
-        ...
-    ]
+    cancellation: CancellationToken = field(
+        default_factory=CancellationToken
+    )
 
     @property
     def done(self) -> bool:
-        """Whether all episodes have finished."""
-        return all(
-            future.done()
-            for future in self.futures
-        )
+        """Return whether all trajectory executions have settled."""
+        return all(future.done() for future in self.futures)
+
+    @property
+    def cancelling(self) -> bool:
+        """Return whether cancellation has been requested."""
+        return self.cancellation.cancelled and not self.done
 
 
 @dataclass(frozen=True)
@@ -192,10 +200,31 @@ class AsyncAgentStats:
 
     source_exhausted: bool
 
+    admitted_groups: int = 0
+    cancelled_groups: int = 0
+    training_groups: int = 0
+
     @property
     def reserved_slots(self) -> int:
         """Total occupied or reserved buffer capacity."""
         return self.ready_groups + self.in_flight_groups
+
+    @property
+    def outstanding_groups(self) -> int:
+        """Return all groups still consuming admission credits."""
+        return (
+            self.ready_groups
+            + self.in_flight_groups
+            + self.training_groups
+        )
+
+    @property
+    def data_utilization(self) -> float:
+        """Fraction of admitted groups consumed by the trainer."""
+        if self.admitted_groups == 0:
+            return 0.0
+
+        return self.consumed_groups / self.admitted_groups
 
 
 class TaskSourceExhausted(RuntimeError):
@@ -237,6 +266,8 @@ class FullyAsyncAgentRuntime:
         batch_wait_ms: float = 5.0,
         dynamic_filter: bool = False,
         initial_version: int = 0,
+        admission_groups_per_step: int | None = None,
+        cancel_stale: bool = False,
     ):
         if min(
             group_size,
@@ -316,12 +347,61 @@ class FullyAsyncAgentRuntime:
             BatchSchedulerStats | None
         ) = None
 
+        # Optional version-aware admission control.
+        self._admission_budget = (
+            AdmissionBudget(
+                groups_per_step=admission_groups_per_step,
+                max_policy_lag=max_policy_lag,
+            )
+            if admission_groups_per_step is not None
+            else None
+        )
+
+        if (
+            admission_groups_per_step is not None
+            and admission_groups_per_step > buffer_capacity
+        ):
+            raise ValueError(
+                "Training batch cannot exceed buffer capacity"
+            )
+
+        # Number of groups currently leased by the trainer.
+        self._training_groups = 0
+
+        # Whether stale active groups should be cancelled.
+        self._cancel_stale = cancel_stale
+
+        # Lifecycle metrics.
+        self._admitted_groups = 0
+        self._cancelled_groups = 0
+
         self._thread = Thread(
             target=self._run,
             name="async-agent-rollout-coordinator",
         )
 
         self._thread.start()
+
+
+    def _can_admit_locked(self) -> bool:
+        """Check the optional version-aware speculation budget.
+
+        The runtime condition lock must be held by the caller.
+
+        Groups leased by the trainer are still counted until
+        the training outcome has been published.
+        """
+        if self._admission_budget is None:
+            return True
+
+        return self._admission_budget.can_admit(
+            trainer_version=self._trainer_version,
+            rollout_version=self._rollout_version,
+            ready=len(self._ready),
+            active=len(self._active),
+            training=self._training_groups,
+        )
+
 
     def _reserved_slots_locked(self) -> int:
         """Return used capacity while holding the condition lock."""
@@ -332,14 +412,26 @@ class FullyAsyncAgentRuntime:
         self,
         task: Task,
         shared_backend: BatchingTokenBackend,
+        cancellation: CancellationToken,
     ) -> TokenTrajectory:
         """Execute one isolated environment episode.
 
         Each episode owns its recording policy and environment.
         Only the inference backend and stateless verifier
         are shared across episodes.
+
+        Cancellation exceptions propagate through the Future and
+        are handled at group-completion time.
         """
-        policy = RecordingPolicy(shared_backend)
+
+        cancellation.checkpoint()
+
+        backend = CancellableTokenBackend(
+            shared_backend,
+            cancellation,
+        )
+        
+        policy = RecordingPolicy(backend)
 
         trajectory = rollout_episode(
             task=task,
@@ -347,7 +439,10 @@ class FullyAsyncAgentRuntime:
             env=self._env_factory(task),
             verifier=self._verifier,
             max_turns=self._max_turns,
+            cancellation=cancellation,
         )
+
+        cancellation.checkpoint()
 
         return policy.finish(trajectory)
 
@@ -374,6 +469,7 @@ class FullyAsyncAgentRuntime:
             not self._source_exhausted
             and len(self._active) < self._max_active_groups
             and self._reserved_slots_locked() < self._capacity
+            and self._can_admit_locked()
         ):
             try:
                 task = next(self._task_source)
@@ -388,11 +484,14 @@ class FullyAsyncAgentRuntime:
 
             submitted_at = time.perf_counter()
 
+            cancellation = CancellationToken()
+
             futures = tuple(
                 executor.submit(
                     self._run_episode,
                     task,
                     shared_backend,
+                    cancellation,
                 )
                 for _ in range(self._group_size)
             )
@@ -402,7 +501,10 @@ class FullyAsyncAgentRuntime:
                 policy_version=self._rollout_version,
                 submitted_at=submitted_at,
                 futures=futures,
+                cancellation=cancellation,
             )
+
+            self._admitted_groups += 1
 
             self._peak_reserved = max(
                 self._peak_reserved,
@@ -442,12 +544,19 @@ class FullyAsyncAgentRuntime:
             #
             # An episode exception is propagated to the
             # coordinator and eventually to the trainer.
-            trajectories = tuple(
-                future.result()
-                for future in pending.futures
+            trajectories = collect_group_results(
+                pending.futures
             )
 
             del self._active[group_id]
+
+            if trajectories is None:
+                # At least one trajectory acknowledged cancellation.
+                # Discard the entire group.
+                self._cancelled_groups += 1
+
+                self._cv.notify_all()
+                continue
 
             group = VersionedAgentGroup(
                 group_id=group_id,
@@ -510,6 +619,24 @@ class FullyAsyncAgentRuntime:
         self._ready = retained
 
 
+    def finish_batch_without_update(self) -> None:
+        """Release a training lease without advancing policy version.
+
+        Used when a training batch has no learning signal and
+        therefore produces no optimizer update.
+        """
+        if self._admission_budget is None:
+            return
+
+        with self._cv:
+            if self._training_groups == 0:
+                raise RuntimeError("No active training batch lease")
+
+            self._training_groups = 0
+
+            self._cv.notify_all()
+
+
     def publish_weights(
         self,
         snapshot: WeightSnapshot,
@@ -545,8 +672,14 @@ class FullyAsyncAgentRuntime:
             # Old ready groups may now exceed the allowed lag.
             self._prune_stale_locked()
 
-            self._cv.notify_all()
+            # Request cancellation of stale active groups.
+            self._cancel_stale_active_locked()
 
+            # Release the trainer's admission credits only after
+            # the new trainer version has been published.
+            self._training_groups = 0
+
+            self._cv.notify_all()
 
 
     def _coordinator_loop(
@@ -751,6 +884,23 @@ class FullyAsyncAgentRuntime:
                 if self._closing:
                     raise RuntimeError("Runtime is closing")
 
+
+                # Validate the training batch lease before waiting
+                # for or consuming another batch.
+                if self._admission_budget is not None:
+                    expected = self._admission_budget.groups_per_step
+
+                    if groups_per_step != expected:
+                        raise ValueError(
+                            f"Expected batch size {expected}, "
+                            f"got {groups_per_step}"
+                        )
+
+                    if self._training_groups != 0:
+                        raise RuntimeError(
+                            "Previous training batch lease is still active"
+                        )
+
                 self._prune_stale_locked()
 
                 if len(self._ready) >= groups_per_step:
@@ -759,6 +909,11 @@ class FullyAsyncAgentRuntime:
                         self._ready.popleft()
                         for _ in range(groups_per_step)
                     ]
+
+                    if self._admission_budget is not None:
+                        # Transfer group admission credits from the ready queue
+                        # to the trainer. Do not release them yet.
+                        self._training_groups = len(groups)
 
                     self._consumed += len(groups)
 
@@ -812,6 +967,33 @@ class FullyAsyncAgentRuntime:
 
                 self._cv.wait(timeout=remaining)
 
+    def _cancel_stale_active_locked(self) -> None:
+        """Request cancellation of active groups that are too stale.
+
+        Do not remove groups from the active map here.
+
+        Their workers may still be running inference or executing
+        tools. Resources and reserved slots remain owned by the
+        group until every future has completed.
+
+        The runtime condition lock must be held by the caller.
+        """
+        if not self._cancel_stale:
+            return
+
+        for group in self._active.values():
+            lag = self._trainer_version - group.policy_version
+
+            if lag <= self._max_policy_lag:
+                continue
+
+            if group.done:
+                # A completed group will be handled by the
+                # normal stale-result filtering logic.
+                continue
+
+            group.cancellation.cancel()
+
     
     def stats(self) -> AsyncAgentStats:
         """Return a thread-safe runtime metrics snapshot."""
@@ -841,6 +1023,10 @@ class FullyAsyncAgentRuntime:
                 ),
 
                 source_exhausted=self._source_exhausted,
+
+                admitted_groups=self._admitted_groups,
+                cancelled_groups=self._cancelled_groups,
+                training_groups=self._training_groups,
             )
 
 

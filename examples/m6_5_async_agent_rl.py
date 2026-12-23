@@ -281,6 +281,18 @@ def main():
         default=1e-4,
     )
 
+    parser.add_argument(
+        "--staleness-aware",
+        action="store_true",
+        help="Enable version-aware group admission control",
+    )
+
+    parser.add_argument(
+        "--cancel-stale",
+        action="store_true",
+        help="Cooperatively cancel stale active rollout groups",
+    )
+
     args = parser.parse_args()
 
     if args.group_size < 2:
@@ -409,6 +421,14 @@ def main():
         batch_wait_ms=args.batch_wait_ms,
         dynamic_filter=args.dynamic_filter,
         initial_version=0,
+        
+        admission_groups_per_step=(
+            args.groups_per_step
+            if args.staleness_aware
+            else None
+        ),
+
+        cancel_stale=args.cancel_stale,
     )
 
     with runtime:
@@ -510,6 +530,9 @@ def main():
 
             else:
                 skipped_updates += 1
+                # No optimizer update occurred.
+                # Return the training batch's admission credits.
+                runtime.finish_batch_without_update()
 
             # -------------------------------
             # Phase 4: runtime metrics.
@@ -557,6 +580,13 @@ def main():
             print(
                 f"  weight_syncs={stats.weight_syncs} "
                 f"losses={losses}"
+            )
+
+            print(
+                f"  admitted={stats.admitted_groups} "
+                f"cancelled={stats.cancelled_groups} "
+                f"training_groups={stats.training_groups} "
+                f"outstanding={stats.outstanding_groups}"
             )
     
     total_time = (
@@ -621,6 +651,15 @@ def main():
         f"{stats.peak_reserved_slots}/"
         f"{args.buffer_capacity}"
     )
+    
+    print(f"Admitted groups: {stats.admitted_groups}")
+
+    print(f"Cancelled groups: {stats.cancelled_groups}")
+
+    print(
+        f"Rollout data utilization: "
+        f"{stats.data_utilization:.2%}"
+    )
 
     if inference_stats is not None:
 
@@ -649,8 +688,25 @@ def main():
             f"{inference_stats.average_queue_wait * 1000:.2f}ms"
         )
 
+        print(
+            f"Cancelled generation requests: "
+            f"{inference_stats.cancelled_requests}"
+        )
+
     # Resource accounting after a normal graceful shutdown.
     assert stats.reserved_slots == 0
+
+    assert stats.generated_groups == (
+        stats.consumed_groups
+        + stats.filtered_groups
+        + stats.stale_dropped
+        + stats.shutdown_dropped
+    )
+
+    assert stats.admitted_groups == (
+        stats.generated_groups
+        + stats.cancelled_groups
+    )
 
     assert stats.generated_groups == (
         stats.consumed_groups

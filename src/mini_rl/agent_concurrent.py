@@ -24,6 +24,11 @@ from mini_rl.agent_llm import (
     TokenTrajectory,
 )
 
+from mini_rl.agent_control import (
+    CancellationToken,
+    RolloutCancelled,
+)
+
 
 class BatchTokenBackend(Protocol):
     """Token backend supporting batched sampling."""
@@ -63,6 +68,8 @@ class GenerationRequest:
     result: Future[TokenGeneration]
     submitted_at: float
 
+    cancellation: CancellationToken | None = None
+
 
 @dataclass(frozen=True)
 class BatchSchedulerStats:
@@ -73,6 +80,8 @@ class BatchSchedulerStats:
     peak_batch_size: int
     total_queue_wait: float
     generation_time: float
+            
+    cancelled_requests: int = 0
 
     @property
     def average_batch_size(self) -> float:
@@ -139,6 +148,8 @@ class BatchingTokenBackend:
         self._total_queue_wait = 0.0
         self._generation_time = 0.0
 
+        self._cancelled_generation_requests = 0
+
         self._thread = threading.Thread(
             target=self._run,
             name="agent-inference-scheduler",
@@ -163,6 +174,8 @@ class BatchingTokenBackend:
     def sample(
         self,
         prefix: list[int],
+        *,
+        cancellation: CancellationToken | None = None,
     ) -> TokenGeneration:
         """Submit a generation request and wait for its result.
 
@@ -170,13 +183,22 @@ class BatchingTokenBackend:
 
         Other agent threads can submit requests or execute
         their own tools while this request is pending.
+
+        A cancelled request must not initiate a new generation.
+
+        If generation has already started, wait until the backend
+        completes it before acknowledging cancellation. This prevents
+        weight synchronization from racing with active inference.
         """
+        if cancellation is not None:
+            cancellation.checkpoint()
         future: Future[TokenGeneration] = Future()
 
         request = GenerationRequest(
             prefix=tuple(prefix),
             result=future,
             submitted_at=time.perf_counter(),
+            cancellation=cancellation,
         )
 
         with self._state_lock:
@@ -186,6 +208,9 @@ class BatchingTokenBackend:
                 )
 
             self._requests.put(request)
+
+        if cancellation is not None:
+            cancellation.checkpoint()
 
         # Only this agent thread blocks.
         # The inference scheduler and all other agents
@@ -248,6 +273,19 @@ class BatchingTokenBackend:
         If generation fails, all requests in this batch receive
         the exception instead of waiting indefinitely.
         """
+
+        # Filter cancelled requests before calling sample_batch.
+        original_count = len(requests)
+
+        requests = remove_cancelled_requests(requests)
+
+        self._cancelled_generation_requests += (
+            original_count - len(requests)
+        )
+
+        if not requests:
+            return
+
         start = time.perf_counter()
 
         self._request_count += len(requests)
@@ -305,6 +343,7 @@ class BatchingTokenBackend:
             peak_batch_size=self._peak_batch_size,
             total_queue_wait=self._total_queue_wait,
             generation_time=self._generation_time,
+            cancelled_requests=self._cancelled_generation_requests,
         )
 
     def close(self):
@@ -326,6 +365,79 @@ class BatchingTokenBackend:
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.close()
+
+
+class CancellableTokenBackend:
+    """Bind a shared batching backend to one rollout group.
+
+    Each agent has its own wrapper, but all agents continue to
+    share the same batching scheduler and underlying model.
+
+    This wrapper does not own model weights or GPU resources.
+    """
+
+    def __init__(
+        self,
+        backend: BatchingTokenBackend,
+        cancellation: CancellationToken,
+    ) -> None:
+        self._backend = backend
+        self._cancellation = cancellation
+
+    @property
+    def end_token_id(self) -> int:
+        """Return the model's end-of-message token ID."""
+        return self._backend.end_token_id
+
+    def encode(self, text: str) -> list[int]:
+        """Encode text using the shared tokenizer."""
+        return self._backend.encode(text)
+
+    def decode(
+        self,
+        token_ids: list[int] | tuple[int, ...],
+    ) -> str:
+        """Decode tokens using the shared tokenizer."""
+        return self._backend.decode(token_ids)
+
+    def sample(
+        self,
+        prefix: list[int],
+    ) -> TokenGeneration:
+        """Submit generation with this group's cancellation token."""
+        return self._backend.sample(
+            prefix,
+            cancellation=self._cancellation,
+        )
+
+
+def remove_cancelled_requests(
+    requests: list[GenerationRequest],
+) -> list[GenerationRequest]:
+    """Reject cancelled requests before launching GPU inference.
+
+    The scheduler is the sole owner responsible for completing
+    each request's Future.
+
+    Requests that have already entered a GPU batch are handled
+    separately when that inference call returns.
+    """
+    active_requests = []
+
+    for request in requests:
+        token = request.cancellation
+
+        if token is not None and token.cancelled:
+            request.result.set_exception(
+                RolloutCancelled(
+                    "Generation cancelled before execution"
+                )
+            )
+            continue
+
+        active_requests.append(request)
+
+    return active_requests
 
 
 def collect_agent_group_concurrent(
